@@ -25,7 +25,7 @@ chart_sizes = {
     'dance-electronic-songs': 25
 }
 
-def score_artists_advanced(chart_data):
+def score(chart_data, category):
     """
     chart_data: DataFrame with columns ['artist', 'song', 'chart', 'position']
     """
@@ -34,6 +34,7 @@ def score_artists_advanced(chart_data):
         chart_data
         .select(['artist', 'song', 'chart', 'position'])
         .unique()
+        .filter(pl.col('chart') == category)
         .with_columns(
             # Look up chart size and calculate position points
             pl.col('chart').map_elements(
@@ -42,7 +43,7 @@ def score_artists_advanced(chart_data):
             ).alias('size')
         )
         .with_columns(
-            (pl.col('size') - pl.col('position') + 1).truediv(pl.col('size')/5).alias('position_points'),
+            (pl.col('size') - pl.col('position') + 1).truediv(pl.col('size')/10).alias('position_points'),
             pl.col('chart').map_elements(
                 lambda x: chart_weights.get(x, 1.0), 
                 return_dtype=pl.Float64
@@ -51,6 +52,8 @@ def score_artists_advanced(chart_data):
         .with_columns(
             (pl.col('position_points') * pl.col('weight')).alias('points')
         )
+        .group_by(['artist', 'song'])
+        .agg(pl.col('points').max().alias('points'))
         .group_by('artist')
         .agg(
             pl.col('points').sum().alias('score'),
@@ -71,10 +74,10 @@ def main():
 
     df = pl.read_csv(input_file, truncate_ragged_lines=True)
     categories=['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
-    all_rows=[]
 
     for category in categories:
         print(f"Scoring {category} chart")
+        all_rows=[]
         try:
             rows = fetch_chart(category) #date=today's date?
             for row in rows:
@@ -92,9 +95,9 @@ def main():
                     })
         except Exception as e:
             print(f"{category}: {e}")
-    dataframe = pl.DataFrame(all_rows)
-    result=score_artists_advanced(dataframe)
-    result.write_csv("artist_scores.csv")
+        dataframe = pl.DataFrame(all_rows)
+        result=score(dataframe, category)
+        result.write_csv(f"artist_scores_{category}.csv")
 
 
 if __name__ == '__main__':
