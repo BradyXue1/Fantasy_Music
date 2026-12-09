@@ -10,7 +10,7 @@ categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin', 'Rock', 'Dance']
 def set_example_teams():
     # Example teams for testing purposes
     teams = {
-        "Team A": {"Hot-100": {"Ella Langley": 0, "Tate McRae": 0},
+        "Team A": {"Hot-100": {"Ella Langley": 0, "The Orchestra & Chorus Of Gordon Jenkins": 0},
                    "Hip-Hop": {"Drake": 0, "Kendrick Lamar": 0},
                    "Pop": {"Taylor Swift": 0},
                    "Country": {"Luke Combs": 0},

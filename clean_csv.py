@@ -2,20 +2,23 @@ import csv
 import re
 from pathlib import Path
 
-def clean_artist_name(artist):
-    """
-    Clean a single artist name:
-    - Remove surrounding quotes
-    - Strip whitespace
-    """
-    artist = artist.strip()
-    # Remove surrounding quotes
-    if artist.startswith('"') and artist.endswith('"'):
-        artist = artist[1:-1]
-    return artist.strip()
+def clean_artist_name(name):
+    """Clean and normalize artist names"""
+    if not name:
+        return ""
+    name = name.strip()
+    name = name.replace('"', '').replace("'", '')
+    name = ' '.join(name.split())
+    return name
 
 ARTIST_EXCEPTIONS = {
-    "The Orchestra & Chorus Of Gordon Jenkins"
+    "The Orchestra & Chorus Of Gordon Jenkins",
+    "John Scott Trotter & His Orchestra",
+    "Henri Rene And His Orchestra",
+    "Mitchell Ayres And His Orchestra",
+    "John & Yoko/The Plastic Ono Band",
+    "Tyler, The Creator",
+    "King Gizzard and The Lizard Wizard",
 }
 
 def split_artists(artist_string):
@@ -73,6 +76,9 @@ def split_artists(artist_string):
     
     # Remove empty strings
     artists = [a for a in artists if a]
+
+    # Restore exceptions
+    artists = [exception_map.get(a, a) for a in artists]
     
     return artists
 
