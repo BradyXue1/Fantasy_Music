@@ -3,8 +3,7 @@ __pycache__/
 *.py[codz]
 *$py.class
 
-artists.csv
-
+data
 # C extensions
 *.so
 

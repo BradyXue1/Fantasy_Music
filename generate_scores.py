@@ -61,7 +61,8 @@ def score(chart_data, category):
         .group_by('artist')
         .agg(
             pl.col('points').sum().alias('score'),
-            pl.col('song').n_unique().alias('unique_songs')
+            pl.col('song').n_unique().alias('unique_songs'),
+            pl.col('chart').first().alias('chart')
         )
         .with_columns(
             pl.col('score').round(2)
@@ -71,20 +72,16 @@ def score(chart_data, category):
     )
     return scores
 
-#Main function
-def main():
-    #Setup variables
-    input_file = 'artists_cleaned.csv'
+#Main functions
+
+def score_today():
     categories=['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
-    todays_date='2026-11-27'
-    #truncate_ragged_lines is necessary for reasons
-    df = pl.read_csv(input_file, truncate_ragged_lines=True)
     for category in categories:
         #progress checker
         print(f"Scoring {category} chart")
         all_rows=[]
         try:
-            rows = fetch_chart(category) #todays_date would be used here if needed
+            rows = fetch_chart(category)
             for row in rows:
                 #artists represents the artist(s) associated with any given song 
                 artists=set()
@@ -107,5 +104,83 @@ def main():
         result=score(dataframe, category)
         result.write_csv(f"artist_scores_{category}.csv")
 
+def score_date(date):
+    categories=['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
+    results=[]
+    for category in categories:
+        #progress checker
+        print(f"Scoring {date} {category} chart")
+        all_rows=[]
+        try:
+            rows = fetch_chart(category, date=date)
+            for row in rows:
+                #artists represents the artist(s) associated with any given song 
+                artists=set()
+                artist_string = row['Artist']
+                individual_artists = split_artists(artist_string)
+                for artist in individual_artists:
+                    artists.add(artist)
+                #all_rows is a list of dictionaries that will be converted to a dataframe
+                for artist in artists:
+                    all_rows.append({
+                        'artist': artist,
+                        'song': row['Song'],
+                        'chart': category,
+                        'position': row['Rank'],
+                    })
+        except Exception as e:
+            print(f"{category}: {e}")
+        #converts to dataframe, scores dataframe for chosen category, produces csv of results
+        dataframe = pl.DataFrame(all_rows)
+        result=score(dataframe, category)
+        results.append(result)
+    return results
+
+def score_year():
+    dates=['2026-01-03', '2026-01-10', '2026-01-17', '2026-01-23', '2026-01-30',
+        '2026-02-07', '2026-02-14', '2026-02-21', '2026-02-28',
+        '2026-03-07', '2026-03-14', '2026-03-21', '2026-03-28',
+        '2026-04-04', '2026-04-11', '2026-04-18', '2026-04-25',
+        '2026-05-02', '2026-05-09', '2026-05-16', '2026-05-23', '2026-05-30',
+        '2026-06-06', '2026-06-13', '2026-06-20', '2026-06-27',
+        '2026-07-04', '2026-07-11', '2026-07-18', '2026-07-25',
+        '2026-08-01', '2026-08-08', '2026-08-15', '2026-08-22', '2026-08-29',
+        '2026-09-05', '2026-09-12', '2026-09-19', '2026-09-26',
+        '2026-10-03', '2026-10-10', '2026-10-17', '2026-10-24', '2026-10-31',
+        '2026-11-07', '2026-11-14', '2026-11-21', '2026-11-28']
+    all_scores = []
+    for date in dates:
+        print(f"--- Processing week of {date} ---")
+        try:
+            week_results = score_date(date)
+            all_scores.extend(week_results)
+        except Exception as e:
+            print(f"Error processing {date}: {e}")
+    
+    # Aggregate in memory
+    print("\n--- Aggregating annual results by chart ---")
+    combined = pl.concat(all_scores)
+    
+    categories = ['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
+    
+    # Save one CSV per chart
+    for category in categories:
+        category_scores = (
+            combined
+            .filter(pl.col('chart') == category)  # Filter by chart
+            .group_by('artist')
+            .agg(
+                pl.col('score').sum().alias('annual_score'),
+                pl.col('unique_songs').sum().alias('total_unique_songs')
+            )
+            .sort('annual_score', descending=True)
+        )
+        
+        filename = f"artist_scores_{category}_annual.csv"
+        category_scores.write_csv(filename)
+        print(f"Saved {filename} with {len(category_scores)} artists")
+
+
 if __name__ == '__main__':
-    main()
+    score_today()
+
