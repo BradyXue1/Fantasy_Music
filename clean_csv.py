@@ -14,6 +14,9 @@ def clean_artist_name(artist):
         artist = artist[1:-1]
     return artist.strip()
 
+ARTIST_EXCEPTIONS = {
+    "The Orchestra & Chorus Of Gordon Jenkins"
+}
 
 def split_artists(artist_string):
     """
@@ -25,7 +28,14 @@ def split_artists(artist_string):
     
     # Clean the input
     artist_string = clean_artist_name(artist_string)
-    
+
+    exception_map = {}
+    for i, exception in enumerate(ARTIST_EXCEPTIONS):
+        if exception in artist_string:
+            placeholder = f"___EXC{i}___"
+            exception_map[placeholder] = exception
+            artist_string = artist_string.replace(exception, placeholder)
+        
     # Replace common separators with a standard delimiter
     # Order matters - do longer patterns first
     

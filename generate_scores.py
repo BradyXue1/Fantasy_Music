@@ -7,8 +7,16 @@ import polars as pl
 from clean_csv import split_artists, clean_artist_name
 
 #Setup values
+categories=['hot-100', 
+            'r-b-hip-hop-songs', 
+            'pop-songs', 
+            'country-songs', 
+            'latin-songs', 
+            'rock-songs', 
+            'dance-electronic-songs']
+
 chart_weights = {
-    #hot-100 is weighted more heavily because the "captain" will be scored based on their
+    #hot-100 is weighted more heavily because the "captains" will be scored based on their
     #performance in the hot 100
     'hot-100': 1.5,
     'pop-songs': 1.0,
@@ -18,6 +26,7 @@ chart_weights = {
     'rock-songs': 1.0,
     'dance-electronic-songs': 1.0
 }
+
 chart_sizes = {
     'hot-100': 100,
     'pop-songs': 40,
@@ -71,10 +80,9 @@ def score(chart_data, category):
     )
     return scores
 
-#Main functions
-
+#This is the function that will be used in score_teams.py, it scores based on the current date
 def score_today():
-    categories=['hot-100', 'r-b-hip-hop-songs', 'pop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
+    #A list that will hold scored dataframes
     results=[]
     for category in categories:
         #progress checker
@@ -107,7 +115,6 @@ def score_today():
     return results
 
 def score_date(date):
-    categories=['hot-100', 'r-b-hip-hop-songs', 'pop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
     results=[]
     for category in categories:
         #progress checker
@@ -162,8 +169,6 @@ def score_year():
     # Aggregate in memory
     print("\n--- Aggregating annual results by chart ---")
     combined = pl.concat(all_scores)
-    
-    categories = ['hot-100', 'r-b-hip-hop-songs', 'pop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
     
     # Save one CSV per chart
     for category in categories:
