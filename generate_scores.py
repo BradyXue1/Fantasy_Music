@@ -5,7 +5,6 @@ os.environ["POLARS_SKIP_CPU_CHECK"] = "1"
 from billboard_charts import fetch_chart
 import polars as pl
 from clean_csv import split_artists, clean_artist_name
-import polars as pl
 
 #Setup values
 chart_weights = {
@@ -75,7 +74,7 @@ def score(chart_data, category):
 #Main functions
 
 def score_today():
-    categories=['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
+    categories=['hot-100', 'r-b-hip-hop-songs', 'pop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
     results=[]
     for category in categories:
         #progress checker
@@ -108,7 +107,7 @@ def score_today():
     return results
 
 def score_date(date):
-    categories=['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
+    categories=['hot-100', 'r-b-hip-hop-songs', 'pop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
     results=[]
     for category in categories:
         #progress checker
@@ -164,7 +163,7 @@ def score_year():
     print("\n--- Aggregating annual results by chart ---")
     combined = pl.concat(all_scores)
     
-    categories = ['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
+    categories = ['hot-100', 'r-b-hip-hop-songs', 'pop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
     
     # Save one CSV per chart
     for category in categories:
