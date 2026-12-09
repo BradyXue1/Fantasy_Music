@@ -76,6 +76,7 @@ def score(chart_data, category):
 
 def score_today():
     categories=['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
+    results=[]
     for category in categories:
         #progress checker
         print(f"Scoring {category} chart")
@@ -102,7 +103,9 @@ def score_today():
         #converts to dataframe, scores dataframe for chosen category, produces csv of results
         dataframe = pl.DataFrame(all_rows)
         result=score(dataframe, category)
-        result.write_csv(f"artist_scores_{category}.csv")
+        results.append(result)
+        #result.write_csv(f"artist_scores_{category}.csv")
+    return results
 
 def score_date(date):
     categories=['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']

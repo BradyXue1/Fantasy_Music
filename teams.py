@@ -1,3 +1,5 @@
+from generate_scores import score_today
+
 
 
 def set_example_teams():
@@ -22,8 +24,20 @@ def set_example_teams():
     }
     return teams
 
+def score_teams(teams):
+    results = score_today()
+    for team in teams:
+        for category in range(0,len(results)):
+            res = results[category]
+            for artist in team[category]:
+                # Here you would implement the logic to score each artist based on their performance in the charts
+                if artist in res['artist'].to_list():
+                    1+1=2    
+                pass
+    return 0
 def main():
-    input_file="file.csv"
+    results = score_today()
+    print(results)
     
 
 if __name__ == '__main__':
