@@ -18,7 +18,7 @@ ARTIST_EXCEPTIONS = {
     "Mitchell Ayres And His Orchestra",
     "John & Yoko/The Plastic Ono Band",
     "Tyler, The Creator",
-    "King Gizzard and The Lizard Wizard",
+    "King Gizzard & The Lizard Wizard",
 }
 
 def split_artists(artist_string):

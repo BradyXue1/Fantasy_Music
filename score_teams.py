@@ -10,21 +10,13 @@ categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin', 'Rock', 'Dance']
 def set_example_teams():
     # Example teams for testing purposes
     teams = {
-        "Team A": {"Hot-100": {"Ella Langley": 0, "The Orchestra & Chorus Of Gordon Jenkins": 0},
-                   "Hip-Hop": {"Drake": 0, "Kendrick Lamar": 0},
-                   "Pop": {"Taylor Swift": 0},
-                   "Country": {"Luke Combs": 0},
-                   "Latin": {"Karol G": 0},
-                    "Rock": {"Not A Real Artist": 0},
-                    "Dance": {"Calvin Harris": 0}
-                   },
-        "Team B": {"Hot-100": {"Olivia Rodrigo": 0, "Phoebe Bridgers": 0},
-                   "Hip-Hop": {"Kid Cudi": 0, "J. Cole": 0},
-                   "Pop": {"Lana Del Rey": 0},
-                    "Country": {"Shaboozey": 0},
-                    "Latin": {"Bad Bunny": 0},
-                    "Rock": {"Mitski": 0},
-                    "Dance": {"Tame Impala": 0}
+        "Team A": {"Hot-100": {"Billie Eilish": 0, "Geese": 0},
+                   "Hip-Hop": {"Billie Eilish": 0, "Geese": 0},
+                   "Pop": {"Billie Eilish": 0},
+                   "Country": {"Billie Eilish": 0},
+                   "Latin": {"Billie Eilish": 0},
+                    "Rock": {"Billie Eilish": 0},
+                    "Dance": {"Billie Eilish": 0}
                    }
     }
     return teams
