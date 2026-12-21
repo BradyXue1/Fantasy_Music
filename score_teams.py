@@ -101,7 +101,7 @@ def total_teams(teams):
 
 def main():
     teams = set_teams()
-    print(score_teams_from_csv(teams))
+    print(score_teams(teams))
     total_teams(teams)
 
 if __name__ == '__main__':
