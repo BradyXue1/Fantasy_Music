@@ -5,8 +5,15 @@ os.environ["POLARS_SKIP_CPU_CHECK"] = "1"
 import polars as pl
 from generate_scores import score_today
 
-categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin', 'Rock', 'Dance']
+categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin']
 
+charts = {
+    'Hot-100': 0,
+    'Hip-Hop': 1,
+    'Pop': 2,
+    'Country': 3,
+    'Latin': 4
+}
 def set_teams():
     # Example teams for testing purposes
     teams = {
@@ -14,25 +21,19 @@ def set_teams():
                    "Hip-Hop": {"Kendrick Lamar": 0, "Tyler": 0},
                    "Pop": {"Zara Larsson": 0},
                    "Country": {"Ella Langley": 0},
-                   "Latin": {"Bad Bunny": 0},
-                    "Rock": {"The Strokes": 0},
-                    "Dance": {"Shakira": 0}
+                   "Latin": {"Bad Bunny": 0}
                    },
         "Team Bentley": {"Hot-100": {"Drake": 0, "Olivia Rodrigo": 0},
                            "Hip-Hop": {"Don Toliver": 0, "Travis Scott": 0},
                            "Pop": {"Justin Bieber": 0},
                            "Country": {"Morgan Wallen": 0},
-                           "Latin": {"Rauw Alejandro": 0},
-                            "Rock": {"Malcolm Todd": 0},
-                            "Dance": {"SZA": 0}
+                           "Latin": {"Rauw Alejandro": 0}
                            },
         "Team Colby and Jude": {"Hot-100": {"BTS": 0, "Michael Jackson": 0},
                            "Hip-Hop": {"YoungBoy Never Broke Again": 0, "J. Cole": 0},
                            "Pop": {"MF DOOM": 0},
                            "Country": {"Zach Bryan": 0},
-                           "Latin": {"Kanye West": 0},
-                            "Rock": {"Oliver Tree": 0},
-                            "Dance": {"fakemink": 0}
+                           "Latin": {"Kanye West": 0}
                            }
     }
     return teams
@@ -57,9 +58,7 @@ def score_teams_from_csv(teams, file_suffix="_annual"):
         'Hip-Hop': f"data/artist_scores_r-b-hip-hop-songs{file_suffix}.csv",
         'Pop': f"data/artist_scores_pop-songs{file_suffix}.csv",
         'Country': f"data/artist_scores_country-songs{file_suffix}.csv",
-        'Latin': f"data/artist_scores_latin-songs{file_suffix}.csv",
-        'Rock': f"data/artist_scores_rock-songs{file_suffix}.csv",
-        'Dance': f"data/artist_scores_dance-electronic-songs{file_suffix}.csv"
+        'Latin': f"data/artist_scores_latin-songs{file_suffix}.csv"
     }
     
     results = []

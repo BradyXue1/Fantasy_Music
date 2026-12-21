@@ -2,7 +2,7 @@
 #it generates the artists.csv file
 from billboard_charts import fetch_chart
 import csv
-categories=['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs', 'rock-songs', 'dance-electronic-songs']
+categories=['hot-100', 'pop-songs', 'r-b-hip-hop-songs', 'country-songs', 'latin-songs']
 #Update as needed, the dates that work are Saturdays
 dates=['2026-01-03', '2026-01-10', '2026-01-17', '2026-01-23', '2026-01-30',
         '2026-02-07', '2026-02-14', '2026-02-21', '2026-02-28',

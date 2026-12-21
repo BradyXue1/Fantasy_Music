@@ -11,9 +11,7 @@ categories=['hot-100',
             'r-b-hip-hop-songs', 
             'pop-songs', 
             'country-songs', 
-            'latin-songs', 
-            'rock-songs', 
-            'dance-electronic-songs']
+            'latin-songs']
 
 chart_weights = {
     #hot-100 is weighted more heavily because the "captains" will be scored based on their
@@ -23,8 +21,6 @@ chart_weights = {
     'r-b-hip-hop-songs': 1.0,
     'country-songs': 1.0,
     'latin-songs': 1.0,
-    'rock-songs': 1.0,
-    'dance-electronic-songs': 1.0
 }
 
 chart_sizes = {
@@ -33,8 +29,6 @@ chart_sizes = {
     'r-b-hip-hop-songs': 50,
     'country-songs': 50,
     'latin-songs': 50,
-    'rock-songs': 50,
-    'dance-electronic-songs': 25
 }
 
 #this function scores artists based on their performance in a given chart category

@@ -25,17 +25,13 @@ cur.execute("""
         ("1", "Tyler", "Hip-Hop"),
         ("1", "Zara Larsson", "Pop"),
         ("1", "Ella Langley", "Country"),
-        ("1", "Bad Bunny", "Latin"),
-        ("1", "The Strokes", "Rock"),
-        ("1", "Shakira", "Dance"),
+        ("1", "Bad Bunny", "Latin")
         ("2", "Drake", "Hot-100"),
         ("2", "Olivia Rodrigo", "Hot-100"),
         ("2", "Don Toliver", "Hip-Hop"),
         ("2", "Travis Scott", "Hip-Hop"),
         ("2", "Justin Bieber", "Pop"),
-        ("2", "Morgan Wallen", "Country"),
-        ("2", "Rauw Alejandro", "Latin"),
-        ("2", "Malcolm Todd", "Rock"),
+        ("2", "Morgan Wallen", "Country")
         ("2", "SZA", "Dance"),
         ("3", "BTS", "Hot-100"),
         ("3", "Michael Jackson", "Hot-100"),
@@ -43,9 +39,7 @@ cur.execute("""
         ("3","J. Cole","Hip-Hop"),
         ("3","MF DOOM","Pop"),
         ("3","Zach Bryan","Country"),
-        ("3","Kanye West","Latin"),
-        ("3","Oliver Tree","Rock"),
-        ("3","fakemink","Dance")
+        ("3","Kanye West","Latin")
 """)
 
 conn.commit()
