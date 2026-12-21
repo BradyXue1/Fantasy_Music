@@ -1,5 +1,4 @@
 import sqlite3
-import polars as pl
 
 conn = sqlite3.connect('testing.db')
 cur = conn.cursor()
