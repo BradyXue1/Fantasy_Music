@@ -1,100 +1,28 @@
-#Janky polars setup 
-import os
-os.environ["POLARS_SKIP_CPU_CHECK"] = "1"
-
-import polars as pl
-from generate_scores import score_today
+import sqlite3
+from scoring_teams_functions import score_teams, total_teams
 
 categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin']
 
-def set_teams():
-    # Example teams for testing purposes
-    teams = [{
-        "Team Ahmed and Peter": {"Hot-100": {"Bruno Mars": 0, "Tame Impala": 0},
-                   "Hip-Hop": {"Kendrick Lamar": 0, "Tyler": 0},
-                   "Pop": {"Zara Larsson": 0},
-                   "Country": {"Ella Langley": 0},
-                   "Latin": {"Bad Bunny": 0}
-                   },
-        "Team Bentley": {"Hot-100": {"Drake": 0, "Olivia Rodrigo": 0},
-                           "Hip-Hop": {"Don Toliver": 0, "Travis Scott": 0},
-                           "Pop": {"Justin Bieber": 0},
-                           "Country": {"Morgan Wallen": 0},
-                           "Latin": {"Rauw Alejandro": 0}
-                           },
-        "Team Colby and Jude": {"Hot-100": {"BTS": 0, "Michael Jackson": 0},
-                           "Hip-Hop": {"YoungBoy Never Broke Again": 0, "J. Cole": 0},
-                           "Pop": {"MF DOOM": 0},
-                           "Country": {"Zach Bryan": 0},
-                           "Latin": {"Kanye West": 0}
-                           }
-    }]
-    return teams
+conn = sqlite3.connect('testing.db')
+cur = conn.cursor()
 
-def score_teams(teams):
-    results = score_today()
-    for team in teams:
-        chart=0
-        for category in categories:
-            res = results[chart]
-            #This is the table of artists, scores, unique songs, and chart from generate_scores.py
-            for artist in teams[team].get(category):
-                if artist in res['artist'].to_list():
-                    score = res.filter(pl.col('artist') == artist)['score'].sum()
-                    teams[team][category][artist] = score
-            chart += 1
-    return teams
+res = cur.execute("""
+    SELECT teams.team_id, teams.team_name, artists.artist_name, artists.artist_genre
+    FROM artists 
+    LEFT JOIN teams ON artists.team_id = teams.team_id
+    LEFT JOIN owners ON teams.owner_id = owners.owner_id
+""")
 
-def score_teams_from_csv(teams, file_suffix="_annual"):
-    csv_map = {
-        'Hot-100': f"data/artist_scores_hot-100{file_suffix}.csv",
-        'Hip-Hop': f"data/artist_scores_r-b-hip-hop-songs{file_suffix}.csv",
-        'Pop': f"data/artist_scores_pop-songs{file_suffix}.csv",
-        'Country': f"data/artist_scores_country-songs{file_suffix}.csv",
-        'Latin': f"data/artist_scores_latin-songs{file_suffix}.csv"
-    }
-    
-    results = []
-    for category in categories:
-        filename = csv_map.get(category)
-        try:
-            df = pl.read_csv(filename)
-            results.append(df)
-            print(f"Loaded {filename}")
-        except FileNotFoundError:
-            print(f"Warning: {filename} not found")
-            results.append(pl.DataFrame())  # Empty dataframe if file missing
-    
-    # Rest of the logic is identical
-    for team in teams:
-        chart = 0
-        for category in categories:
-            res = results[chart]
-            if len(res) > 0:  # Check if dataframe is not empty
-                for artist in teams[team].get(category):
-                    if artist in res['artist'].to_list():
-                        score = res.filter(pl.col('artist') == artist)['annual_score'].sum()
-                        teams[team][category][artist] = score
-            chart += 1
-    return teams
+teams = {}
+for team_id, team_name, artist_name, genre in res:
+    if team_id not in teams:
+        teams[team_id] = {cat: {} for cat in categories}
+    teams[team_id][genre][artist_name] = 0
 
-def reset_teams(teams):
-   for team in teams:
-        for category in categories:
-            for artist in teams[team][category]:
-                teams[team][category][artist] = 0
+# Now pass to scoring
+scored_teams = score_teams(teams)
 
-def total_teams_print(teams):
-    for i in teams:
-        total = 0
-        for category in categories:
-            total += sum(teams[i][category].values())
-        print(f"{i} total score: {total}")
-
-def main():
-    teams = set_teams()
-    print(score_teams(teams))
-    total_teams_print(teams)
-
-if __name__ == '__main__':
-    main()
+print(f"Teams: {teams}")
+print(f"Scored Teams: {scored_teams}")
+scores=total_teams(scored_teams)
+print(scores)
