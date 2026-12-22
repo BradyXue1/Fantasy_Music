@@ -7,16 +7,9 @@ from generate_scores import score_today
 
 categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin']
 
-charts = {
-    'Hot-100': 0,
-    'Hip-Hop': 1,
-    'Pop': 2,
-    'Country': 3,
-    'Latin': 4
-}
 def set_teams():
     # Example teams for testing purposes
-    teams = {
+    teams = [{
         "Team Ahmed and Peter": {"Hot-100": {"Bruno Mars": 0, "Tame Impala": 0},
                    "Hip-Hop": {"Kendrick Lamar": 0, "Tyler": 0},
                    "Pop": {"Zara Larsson": 0},
@@ -35,7 +28,7 @@ def set_teams():
                            "Country": {"Zach Bryan": 0},
                            "Latin": {"Kanye West": 0}
                            }
-    }
+    }]
     return teams
 
 def score_teams(teams):
@@ -91,7 +84,7 @@ def reset_teams(teams):
             for artist in teams[team][category]:
                 teams[team][category][artist] = 0
 
-def total_teams(teams):
+def total_teams_print(teams):
     for i in teams:
         total = 0
         for category in categories:
@@ -101,7 +94,7 @@ def total_teams(teams):
 def main():
     teams = set_teams()
     print(score_teams(teams))
-    total_teams(teams)
+    total_teams_print(teams)
 
 if __name__ == '__main__':
     main()

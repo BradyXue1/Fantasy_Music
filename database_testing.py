@@ -1,46 +1,27 @@
 import sqlite3
+from score_teams import score_teams, total_teams_print
+
+categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin']
 
 conn = sqlite3.connect('testing.db')
 cur = conn.cursor()
 
-cur.execute("""
-    INSERT INTO owners (owner_name) VALUES
-        ('Ahmed and Peter'),
-        ('Bentley'),
-        ('Colby and Jude')
+res = cur.execute("""
+    SELECT teams.team_id, teams.team_name, artists.artist_name, artists.artist_genre
+    FROM artists 
+    LEFT JOIN teams ON artists.team_id = teams.team_id
+    LEFT JOIN owners ON teams.owner_id = owners.owner_id
 """)
 
-cur.execute("""
-    INSERT INTO teams (owner_id, team_name) VALUES
-        (1, 'Team Ahmed and Peter'),
-        (2, 'Team Bentley'),
-        (3, 'Team Colby and Jude')
-""")
+teams = {}
+for team_id, team_name, artist_name, genre in res:
+    if team_name not in teams:
+        teams[team_name] = {cat: {} for cat in categories}
+    teams[team_name][genre][artist_name] = 0
 
-cur.execute("""
-    INSERT INTO artists (team_id, artist_name, artist_genre) VALUES
-        ("1", "Bruno Mars", "Hot-100"),
-        ("1", "Tame Impala", "Hot-100"),
-        ("1", "Kendrick Lamar", "Hip-Hop"),
-        ("1", "Tyler", "Hip-Hop"),
-        ("1", "Zara Larsson", "Pop"),
-        ("1", "Ella Langley", "Country"),
-        ("1", "Bad Bunny", "Latin")
-        ("2", "Drake", "Hot-100"),
-        ("2", "Olivia Rodrigo", "Hot-100"),
-        ("2", "Don Toliver", "Hip-Hop"),
-        ("2", "Travis Scott", "Hip-Hop"),
-        ("2", "Justin Bieber", "Pop"),
-        ("2", "Morgan Wallen", "Country")
-        ("2", "SZA", "Dance"),
-        ("3", "BTS", "Hot-100"),
-        ("3", "Michael Jackson", "Hot-100"),
-        ("3", "YoungBoy Never Broke Again","Hip-Hop"),
-        ("3","J. Cole","Hip-Hop"),
-        ("3","MF DOOM","Pop"),
-        ("3","Zach Bryan","Country"),
-        ("3","Kanye West","Latin")
-""")
+# Now pass to scoring
+scored_teams = score_teams(teams)
 
-conn.commit()
-conn.close()
+print(f"Teams: {teams}")
+print(f"Scored Teams: {scored_teams}")
+total_teams_print(scored_teams)
