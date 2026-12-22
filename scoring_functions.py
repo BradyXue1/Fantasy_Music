@@ -4,7 +4,7 @@ os.environ["POLARS_SKIP_CPU_CHECK"] = "1"
 
 from billboard_charts import fetch_chart
 import polars as pl
-from clean_csv import split_artists, clean_artist_name
+from cleaning_functions import split_artists, clean_artist_name
 
 #Setup values
 categories=['hot-100', 

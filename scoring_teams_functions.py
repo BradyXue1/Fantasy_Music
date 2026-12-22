@@ -3,7 +3,7 @@ import os
 os.environ["POLARS_SKIP_CPU_CHECK"] = "1"
 
 import polars as pl
-from generate_scores import score_today
+from scoring_functions import score_today
 
 categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin']
 

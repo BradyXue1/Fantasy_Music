@@ -18,6 +18,7 @@ cur.execute("""
         team_name TEXT NOT NULL,
         team_wins INTEGER DEFAULT 0,
         team_losses INTEGER DEFAULT 0,
+        team_ties INTEGER DEFAULT 0,
         FOREIGN KEY (owner_id) REFERENCES owners(owner_id)
     )
 """)
@@ -41,7 +42,6 @@ cur.execute("""
         team_2_score REAL NOT NULL,
         winner_id INTEGER NOT NULL,
         week INTEGER NOT NULL,
-        game_date DATE,
         FOREIGN KEY (team_1_id) REFERENCES teams(team_id),
         FOREIGN KEY (team_2_id) REFERENCES teams(team_id),
         FOREIGN KEY (winner_id) REFERENCES teams(team_id)
@@ -99,7 +99,7 @@ cur.execute("""
         ("3","J. Cole","Hip-Hop"),
         ("3","MF DOOM","Pop"),
         ("3","Zach Bryan","Country"),
-        ("3","Kanye West","Latin"),
+        ("3","Kanye West","Latin")
 """)
 
 conn.commit()
