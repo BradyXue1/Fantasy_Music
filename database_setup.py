@@ -29,9 +29,11 @@ cur.execute("""
     CREATE TABLE artists(
         artist_id INTEGER PRIMARY KEY AUTOINCREMENT,
         team_id INTEGER NOT NULL DEFAULT 1,
+        watchlist_team_id INTEGER DEFAULT 1,
         artist_name TEXT NOT NULL,
         artist_genre TEXT,
-        FOREIGN KEY (team_id) REFERENCES teams(team_id)
+        FOREIGN KEY (team_id) REFERENCES teams(team_id),
+        FOREIGN KEY (watchlist_team_id) REFERENCES teams(team_id)
     )
 """)
 
@@ -115,3 +117,5 @@ for name in dataset['column_0']:
 
 conn.commit()
 conn.close()
+
+#To-Do: move/switch positions, watchlist, draft
