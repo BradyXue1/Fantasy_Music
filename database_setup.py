@@ -58,7 +58,6 @@ cur.execute("""
         to_team_id INTEGER NOT NULL,
         transaction_type TEXT NOT NULL,
         transaction_date DATE NOT NULL,
-        notes TEXT,
         FOREIGN KEY (artist_id) REFERENCES artists(artist_id),
         FOREIGN KEY (from_team_id) REFERENCES teams(team_id),
         FOREIGN KEY (to_team_id) REFERENCES teams(team_id)
