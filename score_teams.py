@@ -12,7 +12,23 @@ schedule = [
 conn = sqlite3.connect(database)
 cur = conn.cursor()
 
-def score_teams_from_db():
+def insert_artist_scores(scored_teams, week_number):
+    for team_id, genres in scored_teams.items():
+        for genre, artists in genres.items():
+            for artist_name, score in artists.items():
+                # Get artist_id
+                cur.execute("SELECT artist_id FROM artists WHERE artist_name = ? AND team_id = ?", 
+                           (artist_name, team_id))
+                artist_id = cur.fetchone()[0]
+                
+                # Insert score for this week
+                cur.execute("""
+                    INSERT INTO artist_scores (artist_id, week_number, score_points)
+                    VALUES (?, ?, ?)
+                """, (artist_id, week_number, score))
+    conn.commit()
+
+def score_teams_from_db(week_number):
     res = cur.execute("""
         SELECT teams.team_id, teams.team_name, artists.artist_name, artists.artist_genre
         FROM artists 
@@ -26,6 +42,7 @@ def score_teams_from_db():
             teams[team_id] = {cat: {} for cat in categories}
         teams[team_id][genre][artist_name] = 0
     scored_teams = score_teams(teams)
+    insert_artist_scores(scored_teams, week_number)
     print(f"Teams: {teams}")
     print(f"Scored Teams: {scored_teams}")
     scores = total_teams(scored_teams)
@@ -54,10 +71,12 @@ def update_records(scores, matchups):
         conn.commit()
 
 if __name__ == "__main__":
-    scores = score_teams_from_db()
+    scores = score_teams_from_db(week)
     print(scores)
     update_records(scores, schedule[week-1])
     games=cur.execute("SELECT * FROM games")
     print(games.fetchall())
     teams=cur.execute("SELECT * FROM teams")
     print(teams.fetchall())
+    scores=cur.execute("SELECT * FROM artist_scores")
+    print(scores.fetchall())

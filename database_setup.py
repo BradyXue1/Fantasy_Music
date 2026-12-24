@@ -38,6 +38,16 @@ cur.execute("""
 """)
 
 cur.execute("""
+    CREATE TABLE artist_scores(
+        score_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        artist_id INTEGER NOT NULL,
+        week_number INTEGER NOT NULL,
+        score_points REAL NOT NULL,
+        FOREIGN KEY (artist_id) REFERENCES artists(artist_id)
+    )
+""")
+
+cur.execute("""
     CREATE TABLE games(
         game_id INTEGER PRIMARY KEY AUTOINCREMENT,
         team_1_id INTEGER NOT NULL,

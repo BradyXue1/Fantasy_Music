@@ -15,7 +15,6 @@ class TradeRequest(BaseModel):
     team_2_artist_ids: List[int]
     waiver: bool
 
-# ========== TEAMS ==========
 @app.get("/teams/{team_id}")
 def get_team(team_id: int):
     try:
@@ -28,8 +27,8 @@ def get_team(team_id: int):
         owner_id, team_name = team_data
         
         # Get artists on this team
-        cur.execute("SELECT artist_id, artist_name FROM artists WHERE team_id = ?", [team_id])
-        artists = [{"artist_id": row[0], "artist_name": row[1]} for row in cur.fetchall()]
+        cur.execute("SELECT artist_id, artist_name, artist_genre FROM artists WHERE team_id = ?", [team_id])
+        artists = [{"artist_id": row[0], "artist_name": row[1], "artist_genre": row[2]} for row in cur.fetchall()]
         
         return {
             "team_id": team_id,
