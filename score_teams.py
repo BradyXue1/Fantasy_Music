@@ -5,8 +5,8 @@ categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin']
 database="testing.db"
 week=1
 schedule = [
-    [(1,2),(1,3),(2,3)],
-    [(2,3),(2,1)]
+    [(2,3),(2,4),(3,4)]
+    #more to come 
 ]
 
 conn = sqlite3.connect(database)
@@ -18,6 +18,7 @@ def score_teams_from_db():
         FROM artists 
         LEFT JOIN teams ON artists.team_id = teams.team_id
         LEFT JOIN owners ON teams.owner_id = owners.owner_id
+        WHERE teams.team_id != 1
     """)
     teams = {}
     for team_id, team_name, artist_name, genre in res:
