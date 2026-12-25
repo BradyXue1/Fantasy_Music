@@ -59,7 +59,7 @@ def trade(team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiver):
     conn.commit()
 
 if __name__ == "__main__":
-    #trade(2,3,[5],[11,14], False)
+    trade(2,3,[5],[11,14], False)
     #trade(3,2,[5],[11,14], False)
     team_2=cur.execute("SELECT * FROM artists WHERE team_id = 2")
     print(team_2.fetchall())

@@ -42,7 +42,7 @@ cur.execute("""
         score_id INTEGER PRIMARY KEY AUTOINCREMENT,
         artist_id INTEGER NOT NULL,
         week_number INTEGER NOT NULL,
-        score_points REAL NOT NULL,
+        score_points REAL DEFAULT 0.0,
         FOREIGN KEY (artist_id) REFERENCES artists(artist_id)
     )
 """)

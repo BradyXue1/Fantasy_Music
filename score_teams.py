@@ -23,7 +23,8 @@ def insert_artist_scores(scored_teams, week_number):
                 
                 # Insert score for this week
                 cur.execute("""
-                    INSERT INTO artist_scores (artist_id, week_number, score_points)
+                    INSERT OR REPLACE INTO artist_scores 
+                    (artist_id, week_number, score_points)
                     VALUES (?, ?, ?)
                 """, (artist_id, week_number, score))
     conn.commit()
