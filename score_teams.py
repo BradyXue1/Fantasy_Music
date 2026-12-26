@@ -5,36 +5,81 @@ categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin']
 database="testing.db"
 week=1
 schedule = [
+    [(2,3),(2,4),(3,4)],
     [(2,3),(2,4),(3,4)]
-    #more to come 
 ]
 
 conn = sqlite3.connect(database)
 cur = conn.cursor()
 
 def insert_artist_scores(scored_teams, week_number):
+    chart_map = {
+        'Hot-100': 'hot-100',
+        'Hip-Hop': 'r-b-hip-hop-songs',
+        'Pop': 'pop-songs',
+        'Country': 'country-songs',
+        'Latin': 'latin-songs',
+        'Bench': 'hot-100'
+    }
+    
     for team_id, genres in scored_teams.items():
         for genre, artists in genres.items():
             for artist_name, score in artists.items():
-                # Get artist_id
-                cur.execute("SELECT artist_id FROM artists WHERE artist_name = ? AND team_id = ?", 
+                cur.execute("SELECT artist_id, artist_genre FROM artists WHERE artist_name = ? AND team_id = ?", 
                            (artist_name, team_id))
-                artist_id = cur.fetchone()[0]
+                result = cur.fetchone()
+                artist_id = result[0]
+                current_genre = result[1]
                 
-                # Insert score for this week
+                # Store which chart they scored from
+                chart = chart_map.get(current_genre, 'hot-100')
+                
                 cur.execute("""
                     INSERT OR REPLACE INTO artist_scores 
-                    (artist_id, week_number, score_points)
-                    VALUES (?, ?, ?)
-                """, (artist_id, week_number, score))
+                    (artist_id, week_number, chart, score_points)
+                    VALUES (?, ?, ?, ?)
+                """, (artist_id, week_number, chart, score))
+    conn.commit()
+
+def store_missing_chart_scores(week_number):
+    """Store scores for all artists on all charts they appear on"""
+    from scoring_functions import score_today
+    results = score_today()
+    
+    chart_mapping = {
+        0: 'hot-100',
+        1: 'r-b-hip-hop-songs',
+        2: 'pop-songs',
+        3: 'country-songs',
+        4: 'latin-songs'
+    }
+    
+    for chart_index in range(len(categories)):
+        chart_scores = results[chart_index]
+        
+        for row in chart_scores.iter_rows(named=True):
+            artist_name = row['artist']
+            score = row['score']
+            chart = chart_mapping[chart_index]
+            
+            cur.execute("SELECT artist_id FROM artists WHERE artist_name = ?", (artist_name,))
+            result = cur.fetchone()
+            
+            if result:
+                artist_id = result[0]
+                cur.execute("""
+                    INSERT OR IGNORE INTO artist_scores 
+                    (artist_id, week_number, chart, score_points)
+                    VALUES (?, ?, ?, ?)
+                """, (artist_id, week_number, chart, score))
+    
     conn.commit()
 
 def score_teams_from_db(week_number):
     res = cur.execute("""
-        SELECT teams.team_id, teams.team_name, artists.artist_name, artists.artist_genre
+        SELECT DISTINCT teams.team_id, teams.team_name, artists.artist_name, artists.artist_genre
         FROM artists 
         LEFT JOIN teams ON artists.team_id = teams.team_id
-        LEFT JOIN owners ON teams.owner_id = owners.owner_id
     """)
     teams = {}
     for team_id, team_name, artist_name, genre in res:
@@ -44,6 +89,7 @@ def score_teams_from_db(week_number):
         teams[team_id][scoring_genre][artist_name] = 0
     scored_teams = score_teams(teams)
     insert_artist_scores(scored_teams, week_number)
+    store_missing_chart_scores(week_number)
     print(f"Teams: {teams}")
     print(f"Scored Teams: {scored_teams}")
     scores = total_teams(scored_teams)

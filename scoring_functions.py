@@ -218,5 +218,7 @@ def score_year_aggregated():
 
 
 if __name__ == '__main__':
-    score_year()
+    res=score_today()
+    for i in res:
+        print(i.filter(pl.col('artist') == "Ella Langley"))
 
