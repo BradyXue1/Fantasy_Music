@@ -77,12 +77,50 @@ def trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiv
             
             # Update their score to use hot-100
             cur.execute("""
-                UPDATE artist_scores SET chart = 'hot-100', score_points = ?
-                WHERE artist_id = ? AND week_number = ?
-            """, (hot100_score, artist_id, week))
+                INSERT OR REPLACE INTO artist_scores (artist_id, week_number, chart, score_points)
+                VALUES (?, ?, 'hot-100', ?)
+            """, (artist_id, week, hot100_score))
             
     conn.commit()
     return True, "Trade Successful!"
+
+
+def switch_artist_genre(conn,artist_id, new_genre):
+    cur=conn.cursor()
+    """Switch an artist's genre and update their scores for all weeks"""
+    chart_map = {
+        'Hot-100': 'hot-100',
+        'Hip-Hop': 'r-b-hip-hop-songs',
+        'Pop': 'pop-songs',
+        'Country': 'country-songs',
+        'Latin': 'latin-songs',
+        'Bench': 'hot-100'
+    }
+    
+    cur.execute("UPDATE artists SET artist_genre = ? WHERE artist_id = ?", (new_genre, artist_id))
+    
+    new_chart = chart_map.get(new_genre, 'hot-100')
+    
+    # Get all weeks and update
+    cur.execute("SELECT DISTINCT week_number FROM artist_scores WHERE artist_id = ?", (artist_id,))
+    weeks = [row[0] for row in cur.fetchall()]
+    
+    for week in weeks:
+        cur.execute("""
+            SELECT score_points FROM artist_scores
+            WHERE artist_id = ? AND week_number = ? AND chart = ?
+        """, (artist_id, week, new_chart))
+        
+        score_row = cur.fetchone()
+        new_score = score_row[0] if score_row else 0
+        
+        cur.execute("""
+            INSERT OR REPLACE INTO artist_scores (artist_id, week_number, chart, score_points)
+            VALUES (?, ?, ?, ?)
+        """, (artist_id, week, new_chart, new_score))
+    
+    conn.commit()
+    return True, f"Artist switched to {new_genre}"
 
 if __name__ == "__main__":
     trade(2,3,[5],[11,14], False)

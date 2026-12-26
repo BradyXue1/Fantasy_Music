@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List
 import sqlite3
-from trading_functions import trade
+from trading_functions import trade, switch_artist_genre
 import os
 
 app = FastAPI()
@@ -28,10 +28,17 @@ def get_team(team_id: int, week: int = None):
         # Get artists with total score and current week score
         cur.execute("""
             SELECT a.artist_id, a.artist_name, a.artist_genre, 
-                   COALESCE(SUM(s.score_points), 0) as total_score,
-                   COALESCE(SUM(CASE WHEN s.week_number = ? THEN s.score_points ELSE 0 END), 0) as week_score
+                COALESCE(SUM(s.score_points), 0) as total_score,
+                COALESCE(SUM(CASE WHEN s.week_number = ? THEN s.score_points ELSE 0 END), 0) as week_score
             FROM artists a
-            LEFT JOIN artist_scores s ON a.artist_id = s.artist_id
+            LEFT JOIN artist_scores s ON a.artist_id = s.artist_id AND s.chart = CASE a.artist_genre
+                WHEN 'Hot-100' THEN 'hot-100'
+                WHEN 'Hip-Hop' THEN 'r-b-hip-hop-songs'
+                WHEN 'Pop' THEN 'pop-songs'
+                WHEN 'Country' THEN 'country-songs'
+                WHEN 'Latin' THEN 'latin-songs'
+                WHEN 'Bench' THEN 'hot-100'
+            END
             WHERE a.team_id = ?
             GROUP BY a.artist_id
              ORDER BY 
@@ -86,8 +93,12 @@ def execute_trade(trade_req: TradeRequest):
         conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))
 
-#@app.post("/switch")
-#def switch_genre:
+@app.post("/artists/{artist_id}/genre/{new_genre}")
+def change_artist_genre(artist_id: int, new_genre: str):
+    success, message = switch_artist_genre(conn, artist_id, new_genre)
+    if not success:
+        raise HTTPException(status_code=400, detail=message)
+    return {"status": "success", "message": message}
 
 if __name__ == "__main__":
     conn = sqlite3.connect('testing.db', check_same_thread=False)
