@@ -20,11 +20,11 @@ class TradeRequest(BaseModel):
 @app.get("/teams/{team_id}")
 def get_team(team_id: int, week: int = None):
     try:
-        cur.execute("""SELECT t.team_name, o.owner_name 
+        cur.execute("""SELECT t.team_name, o.owner_name, t.team_wins, t.team_losses, t.team_ties
                     FROM teams t 
                     LEFT JOIN owners o ON t.owner_id = o.owner_id
                     WHERE team_id = ?""", [team_id])
-        team_name, owner_name = cur.fetchone()
+        team_name, owner_name, team_wins, team_losses, team_ties = cur.fetchone()
         # Get artists with total score and current week score
         cur.execute("""
             SELECT a.artist_id, a.artist_name, a.artist_genre, 
@@ -60,6 +60,9 @@ def get_team(team_id: int, week: int = None):
             "team_id": team_id,
             "team_name": team_name,
             "owner_name": owner_name,
+            "team_wins": team_wins,
+            "team_losses": team_losses,
+            "team_ties": team_ties,
             "week": week,
             "artists": artists
         }
@@ -67,7 +70,7 @@ def get_team(team_id: int, week: int = None):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/transactions/{team_id}")
-def get_team_transaction_history(team_id):
+def get_team_transaction_history(team_id: int):
     try:
         cur.execute("""
             SELECT t.artist_id, 
@@ -90,6 +93,44 @@ def get_team_transaction_history(team_id):
     except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/games/{week_id}")
+def get_games(week_id: int):
+    try:
+        cur.execute("""
+            SELECT g.team_1_id, t1.team_name, g.team_2_id, t2.team_name, g.winner_id, tw.team_name, g.week 
+            FROM games g
+            LEFT JOIN teams t1 ON g.team_1_id = t1.team_id
+            LEFT JOIN teams t2 ON g.team_2_id = t2.team_id 
+            LEFT JOIN teams tw ON g.winner_id = tw.team_id
+            WHERE g.week = ?
+        """, [week_id])
+        games = [{
+            "team_1_id": row[0], "team_1_name": row[1], "team_2_id": row[2], "team_2_name": row[3],
+            "winner_id": row[4], "winner_name": row[5], "week": row[6]
+        } for row in cur.fetchall()]
+        return games
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+@app.get("/games/{week_id}/team/{team_id}")
+def get_games_by_team(week_id: int, team_id: int):
+    try:
+        cur.execute("""
+            SELECT g.team_1_id, t1.team_name, g.team_2_id, t2.team_name, g.winner_id, tw.team_name, g.week 
+            FROM games g
+            LEFT JOIN teams t1 ON g.team_1_id = t1.team_id
+            LEFT JOIN teams t2 ON g.team_2_id = t2.team_id 
+            LEFT JOIN teams tw ON g.winner_id = tw.team_id
+            WHERE g.week = ? AND (g.team_1_id = ? OR g.team_2_id = ?)
+        """, [week_id, team_id, team_id])
+        games = [{
+            "team_1_id": row[0], "team_1_name": row[1], "team_2_id": row[2], "team_2_name": row[3],
+            "winner_id": row[4], "winner_name": row[5], "week": row[6]
+        } for row in cur.fetchall()]
+        return games
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
 @app.post("/trades")
 def execute_trade(trade_req: TradeRequest):
     try:
