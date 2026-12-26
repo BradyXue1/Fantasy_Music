@@ -31,7 +31,7 @@ def get_team(team_id: int, week: int = None):
                 COALESCE(SUM(s.score_points), 0) as total_score,
                 COALESCE(SUM(CASE WHEN s.week_number = ? THEN s.score_points ELSE 0 END), 0) as week_score
             FROM artists a
-            LEFT JOIN artist_scores s ON a.artist_id = s.artist_id AND s.chart = CASE a.artist_genre
+            LEFT JOIN artist_scores s ON a.artist_id = s.artist_id AND s.chart = CASE COALESCE(a.artist_genre, 'Hot-100')
                 WHEN 'Hot-100' THEN 'hot-100'
                 WHEN 'Hip-Hop' THEN 'r-b-hip-hop-songs'
                 WHEN 'Pop' THEN 'pop-songs'

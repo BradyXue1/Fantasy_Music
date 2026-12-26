@@ -90,8 +90,6 @@ def score_teams_from_db(week_number):
     scored_teams = score_teams(teams)
     insert_artist_scores(scored_teams, week_number)
     store_missing_chart_scores(week_number)
-    print(f"Teams: {teams}")
-    print(f"Scored Teams: {scored_teams}")
     scores = total_teams(scored_teams)
     return scores
 
