@@ -35,13 +35,13 @@ def score_teams_from_db(week_number):
         FROM artists 
         LEFT JOIN teams ON artists.team_id = teams.team_id
         LEFT JOIN owners ON teams.owner_id = owners.owner_id
-        WHERE teams.team_id != 1
     """)
     teams = {}
     for team_id, team_name, artist_name, genre in res:
         if team_id not in teams:
             teams[team_id] = {cat: {} for cat in categories}
-        teams[team_id][genre][artist_name] = 0
+        scoring_genre = "Hot-100" if (genre == "Bench" or genre is None) else genre
+        teams[team_id][scoring_genre][artist_name] = 0
     scored_teams = score_teams(teams)
     insert_artist_scores(scored_teams, week_number)
     print(f"Teams: {teams}")
