@@ -54,6 +54,33 @@ def trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiv
                 INSERT INTO transactions (artist_id, from_team_id, to_team_id, transaction_type, transaction_date) 
                 VALUES (?,?,?,?,?)
             ''', (j, team_2_id, team_1_id, type2, today))
+    all_traded_artists = team_1_artist_ids + team_2_artist_ids
+    
+    for artist_id in all_traded_artists:
+        # Get all weeks this artist has scores for
+        cur.execute("""
+            SELECT DISTINCT week_number FROM artist_scores
+            WHERE artist_id = ?
+        """, (artist_id,))
+        
+        weeks = [row[0] for row in cur.fetchall()]
+        
+        for week in weeks:
+            # Get hot-100 score for this week
+            cur.execute("""
+                SELECT score_points FROM artist_scores
+                WHERE artist_id = ? AND week_number = ? AND chart = 'hot-100'
+            """, (artist_id, week))
+            
+            score_row = cur.fetchone()
+            hot100_score = score_row[0] if score_row else 0
+            
+            # Update their score to use hot-100
+            cur.execute("""
+                UPDATE artist_scores SET chart = 'hot-100', score_points = ?
+                WHERE artist_id = ? AND week_number = ?
+            """, (hot100_score, artist_id, week))
+            
     conn.commit()
     return True, "Trade Successful!"
 
