@@ -66,6 +66,30 @@ def get_team(team_id: int, week: int = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/transactions/{team_id}")
+def get_team_transaction_history(team_id):
+    try:
+        cur.execute("""
+            SELECT t.artist_id, 
+                t.from_team_id, 
+                tf.team_name as from_team_name,
+                t.to_team_id, 
+                tt.team_name as to_team_name,
+                t.transaction_type, 
+                t.transaction_date
+            FROM transactions t
+            LEFT JOIN teams tf ON t.from_team_id = tf.team_id
+            LEFT JOIN teams tt ON t.to_team_id = tt.team_id
+            WHERE t.from_team_id = ? OR t.to_team_id = ?
+        """, (team_id, team_id))
+        transactions = [{
+            "artist_id": row[0], "from_team_id": row[1], "from_team_name": row[2],
+            "to_team_id": row[3], "to_team_name": row[4], "transaction_type": row[5], "transaction_date": row[6]
+        } for row in cur.fetchall()]
+        return transactions
+    except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/trades")
 def execute_trade(trade_req: TradeRequest):
     try:

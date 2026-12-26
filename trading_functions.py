@@ -123,11 +123,6 @@ def switch_artist_genre(conn,artist_id, new_genre):
     return True, f"Artist switched to {new_genre}"
 
 if __name__ == "__main__":
-    trade(2,3,[5],[11,14], False)
-    #trade(3,2,[5],[11,14], False)
-    #team_2=cur.execute("SELECT * FROM artists WHERE team_id = 2")
-    #print(team_2.fetchall())
-    #team_3=cur.execute("SELECT * FROM artists WHERE team_id = 3")
-    #print(team_3.fetchall())
-    #transactions=cur.execute("SELECT * FROM transactions")
-    #print(transactions.fetchall())
+    conn=sqlite3.connect('testing.db', check_same_thread=False)
+    trade(conn, 2, 3, [6], [14], False)
+    switch_artist_genre(conn, 6, "Country")
