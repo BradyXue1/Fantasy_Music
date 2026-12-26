@@ -118,7 +118,7 @@ def score_today():
         dataframe = pl.DataFrame(all_rows)
         result=score(dataframe, category)
         results.append(result)
-        #result.write_csv(f"artist_scores_{category}.csv")
+        result.write_csv(f"artist_scores_{category}.csv")
     return results
 
 def score_date(date):
@@ -219,6 +219,4 @@ def score_year_aggregated():
 
 if __name__ == '__main__':
     res=score_today()
-    for i in res:
-        print(i.filter(pl.col('artist') == "Ella Langley"))
 

@@ -146,7 +146,38 @@ def get_standings():
         return standings
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-    
+
+@app.get("/waiver")
+def get_waiver_wire_artists(genre: str = 'Hot-100', week: int = 1):
+    try:
+        # Map genre to chart name
+        chart_map = {
+            'Hot-100': 'hot-100',
+            'Hip-Hop': 'r-b-hip-hop-songs',
+            'Pop': 'pop-songs',
+            'Country': 'country-songs',
+            'Latin': 'latin-songs',
+            'Bench': 'hot-100'
+        }
+        chart = chart_map.get(genre, 'hot-100')
+        
+        cur.execute("""
+             SELECT a.artist_id, a.artist_name, a.artist_genre, 
+                COALESCE(SUM(s.score_points), 0) as total_score,
+                COALESCE(SUM(CASE WHEN s.week_number = ? THEN s.score_points ELSE 0 END), 0) as week_score
+            FROM artists a
+            LEFT JOIN artist_scores s ON a.artist_id = s.artist_id AND s.chart = ?
+            WHERE a.team_id = 1
+            GROUP BY a.artist_id
+            ORDER BY total_score DESC
+        """, [week, chart])
+        artists = [{"artist_id": row[0], "artist_name": row[1], 
+                    "genre": row[2], "total_score": row[3], "week_score": row[4]
+                    } for row in cur.fetchall()]
+        return artists
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/trades")
 def execute_trade(trade_req: TradeRequest):
     try:
