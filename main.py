@@ -130,6 +130,22 @@ def get_games_by_team(week_id: int, team_id: int):
         return games
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/standings")
+def get_standings():
+    try:
+        cur.execute("""
+            SELECT t.team_id, t.team_name, t.team_wins, t.team_losses, t.team_ties
+            FROM teams t
+            WHERE t.team_id != 1
+            ORDER BY t.team_wins DESC
+        """)
+        standings = [{
+            "team_id": row[0], "team_name": row[1], "wins": row[2], "losses": row[3], "ties": row[4]
+        } for row in cur.fetchall()]
+        return standings
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
     
 @app.post("/trades")
 def execute_trade(trade_req: TradeRequest):
