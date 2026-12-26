@@ -2,6 +2,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List
 import sqlite3
+from trading_functions import trade
+import os
 
 app = FastAPI()
 conn = sqlite3.connect('testing.db', check_same_thread=False)
@@ -18,9 +20,11 @@ class TradeRequest(BaseModel):
 @app.get("/teams/{team_id}")
 def get_team(team_id: int, week: int = None):
     try:
-        cur.execute("SELECT team_name FROM teams WHERE team_id = ?", [team_id])
-        team_name = cur.fetchone()[0]
-        
+        cur.execute("""SELECT t.team_name, o.owner_name 
+                    FROM teams t 
+                    LEFT JOIN owners o ON t.owner_id = o.owner_id
+                    WHERE team_id = ?""", [team_id])
+        team_name, owner_name = cur.fetchone()
         # Get artists with total score and current week score
         cur.execute("""
             SELECT a.artist_id, a.artist_name, a.artist_genre, 
@@ -42,29 +46,51 @@ def get_team(team_id: int, week: int = None):
               END,
               total_score DESC
         """, [week, team_id])
-        
         artists = [{"artist_id": row[0], "artist_name": row[1], 
                    "genre": row[2], "total_score": row[3], "week_score": row[4]} 
                    for row in cur.fetchall()]
-        
         return {
             "team_id": team_id,
             "team_name": team_name,
+            "owner_name": owner_name,
             "week": week,
             "artists": artists
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-    
-@app.get("/teams")
-def get_all_teams():
+
+@app.post("/trades")
+def execute_trade(trade_req: TradeRequest):
     try:
-        cur.execute("SELECT team_id, team_name, owner_id FROM teams")
-        teams = cur.fetchall()
-        return [{"team_id": t[0], "team_name": t[1], "owner_id": t[2]} for t in teams]
+        success, message = trade(
+            conn,
+            trade_req.team_1_id,
+            trade_req.team_2_id,
+            trade_req.team_1_artist_ids,
+            trade_req.team_2_artist_ids,
+            trade_req.waiver
+        )
+        
+        if not success:
+            raise HTTPException(status_code=400, detail=message)
+        
+        return {
+            "status": "success",
+            "team_1_id": trade_req.team_1_id,
+            "team_2_id": trade_req.team_2_id,
+            "waiver": trade_req.waiver
+        }
+    except HTTPException as he:
+        raise he
     except Exception as e:
+        conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))
-    
+
+#@app.post("/switch")
+#def switch_genre:
+
 if __name__ == "__main__":
+    conn = sqlite3.connect('testing.db', check_same_thread=False)
+    cur = conn.cursor()
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
