@@ -3,7 +3,7 @@ from scoring_teams_functions import score_teams, total_teams
 
 categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin']
 database="testing.db"
-week=1
+week=2
 schedule = [
     [(2,3),(2,4),(3,4)],
     [(2,3),(2,4),(3,4)]
@@ -85,7 +85,7 @@ def score_teams_from_db(week_number):
     for team_id, team_name, artist_name, genre in res:
         if team_id not in teams:
             teams[team_id] = {cat: {} for cat in categories}
-        scoring_genre = "Hot-100" if (genre == "Bench" or genre is None) else genre
+        scoring_genre = "Hot-100" if (genre not in categories) else genre
         teams[team_id][scoring_genre][artist_name] = 0
     scored_teams = score_teams(teams)
     insert_artist_scores(scored_teams, week_number)

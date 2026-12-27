@@ -16,10 +16,6 @@ def score_teams(teams):
             #This is the table of artists, scores, unique songs, and chart from generate_scores.py
             for artist in teams[team].get(category):
                 if artist in res['artist'].to_list():
-                    matching_artists = res['artist'].to_list()
-                found = artist in matching_artists
-                print(f"Team {team}, {category}: Looking for '{artist}' - Found: {found}")
-                if found:
                     score = res.filter(pl.col('artist') == artist)['score'].sum()
                     teams[team][category][artist] = score
             chart += 1

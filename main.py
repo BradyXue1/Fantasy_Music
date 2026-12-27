@@ -17,7 +17,7 @@ class TradeRequest(BaseModel):
     team_2_artist_ids: List[int]
     waiver: bool
 
-@app.get("/teams/{team_id}")
+@app.get("/teams/{team_id}/roster")
 def get_team(team_id: int, week: int = None):
     try:
         cur.execute("""SELECT t.team_name, o.owner_name, t.team_wins, t.team_losses, t.team_ties
@@ -69,11 +69,61 @@ def get_team(team_id: int, week: int = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/artists/{artist_id}")
+def get_artist(artist_id: int):
+    try:
+        cur.execute("""
+            SELECT a.artist_id, a.artist_name, a.team_id, t.team_name,
+                a.artist_genre, s.week_number,
+                MAX(CASE WHEN s.chart = 'hot-100' THEN s.score_points END) as hot_100_score,
+                MAX(CASE WHEN s.chart = 'pop-songs' THEN s.score_points END) as pop_score,
+                MAX(CASE WHEN s.chart = 'country-songs' THEN s.score_points END) as country_score,
+                MAX(CASE WHEN s.chart = 'r-b-hip-hop-songs' THEN s.score_points END) as hiphop_score,
+                MAX(CASE WHEN s.chart = 'latin-songs' THEN s.score_points END) as latin_score
+            FROM artists a
+            LEFT JOIN artist_scores s ON a.artist_id = s.artist_id
+            LEFT JOIN teams t ON a.team_id = t.team_id
+            WHERE a.artist_id = ?
+            GROUP BY a.artist_id, a.artist_name, a.team_id,
+                     t.team_name, a.artist_genre, s.week_number
+            ORDER BY s.week_number DESC
+        """, [artist_id])
+
+        rows = cur.fetchall()
+
+        if not rows:
+            raise HTTPException(status_code=404, detail="Artist not found")
+
+        artist = {
+            "artist_id": rows[0][0],
+            "artist_name": rows[0][1],
+            "current_team": {
+                "team_id": rows[0][2],
+                "team_name": rows[0][3]
+            },
+            "current_genre": rows[0][4],
+            "weeks": [
+                {
+                    "week": row[5],
+                    "hot_100_score": row[6],
+                    "pop_score": row[7],
+                    "country_score": row[8],
+                    "hiphop_score": row[9],
+                    "latin_score": row[10]
+                }
+                for row in rows if row[5] is not None
+            ]
+        }
+        return artist
+    except Exception as e:
+                raise HTTPException(status_code=500, detail=str(e))
+
 @app.get("/transactions/{team_id}")
 def get_team_transaction_history(team_id: int):
     try:
         cur.execute("""
             SELECT t.artist_id, 
+                a.artist_name,
                 t.from_team_id, 
                 tf.team_name as from_team_name,
                 t.to_team_id, 
@@ -83,11 +133,12 @@ def get_team_transaction_history(team_id: int):
             FROM transactions t
             LEFT JOIN teams tf ON t.from_team_id = tf.team_id
             LEFT JOIN teams tt ON t.to_team_id = tt.team_id
+            LEFT JOIN artists a ON t.artist_id = a.artist_id
             WHERE t.from_team_id = ? OR t.to_team_id = ?
         """, (team_id, team_id))
         transactions = [{
-            "artist_id": row[0], "from_team_id": row[1], "from_team_name": row[2],
-            "to_team_id": row[3], "to_team_name": row[4], "transaction_type": row[5], "transaction_date": row[6]
+            "artist_id": row[0], "artist_name": row[1], "from_team_id": row[2], "from_team_name": row[3],
+            "to_team_id": row[4], "to_team_name": row[5], "transaction_type": row[6], "transaction_date": row[7]
         } for row in cur.fetchall()]
         return transactions
     except Exception as e:
@@ -147,7 +198,7 @@ def get_standings():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/waiver")
+@app.get("artists/waiver")
 def get_waiver_wire_artists(genre: str = 'Hot-100', week: int = 1):
     try:
         # Map genre to chart name
@@ -162,7 +213,7 @@ def get_waiver_wire_artists(genre: str = 'Hot-100', week: int = 1):
         chart = chart_map.get(genre, 'hot-100')
         
         cur.execute("""
-             SELECT a.artist_id, a.artist_name, a.artist_genre, 
+             SELECT a.artist_id, a.artist_name, 
                 COALESCE(SUM(s.score_points), 0) as total_score,
                 COALESCE(SUM(CASE WHEN s.week_number = ? THEN s.score_points ELSE 0 END), 0) as week_score
             FROM artists a
@@ -171,8 +222,7 @@ def get_waiver_wire_artists(genre: str = 'Hot-100', week: int = 1):
             GROUP BY a.artist_id
             ORDER BY total_score DESC
         """, [week, chart])
-        artists = [{"artist_id": row[0], "artist_name": row[1], 
-                    "genre": row[2], "total_score": row[3], "week_score": row[4]
+        artists = [{"artist_id": row[0], "artist_name": row[1], "total_score": row[2], "week_score": row[3]
                     } for row in cur.fetchall()]
         return artists
     except Exception as e:
@@ -207,6 +257,15 @@ def execute_trade(trade_req: TradeRequest):
 
 @app.post("/artists/{artist_id}/genre/{new_genre}")
 def change_artist_genre(artist_id: int, new_genre: str):
+    if new_genre not in {
+        "Hot-100",
+        "Hip-Hop",
+        "Pop",
+        "Country",
+        "Latin",
+        "Bench",
+    }: raise HTTPException(status_code=400, detail="invalid genre")
+        
     success, message = switch_artist_genre(conn, artist_id, new_genre)
     if not success:
         raise HTTPException(status_code=400, detail=message)
