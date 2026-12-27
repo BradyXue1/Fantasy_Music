@@ -4,8 +4,17 @@ from typing import List
 import sqlite3
 from trading_functions import trade, switch_artist_genre
 import os
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 conn = sqlite3.connect('testing.db', check_same_thread=False)
 cur = conn.cursor()
 
@@ -198,7 +207,7 @@ def get_standings():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("artists/waiver")
+@app.get("/artists/waiver")
 def get_waiver_wire_artists(genre: str = 'Hot-100', week: int = 1):
     try:
         # Map genre to chart name

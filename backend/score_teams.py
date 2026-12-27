@@ -1,9 +1,10 @@
 import sqlite3
 from scoring_teams_functions import score_teams, total_teams
+from scoring_functions import score_today
 
 categories = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin']
 database="testing.db"
-week=2
+week=1
 schedule = [
     [(2,3),(2,4),(3,4)],
     [(2,3),(2,4),(3,4)]
@@ -43,7 +44,6 @@ def insert_artist_scores(scored_teams, week_number):
 
 def store_missing_chart_scores(week_number):
     """Store scores for all artists on all charts they appear on"""
-    from scoring_functions import score_today
     results = score_today()
     
     chart_mapping = {

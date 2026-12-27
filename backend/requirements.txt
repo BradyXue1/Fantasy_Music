@@ -1,0 +1,9 @@
+billboard_charts
+pathlib
+uv
+pyarrow
+seaborn
+matplotlib
+pandas
+polars
+fastapi[standard]
