@@ -117,11 +117,4 @@ def update_records(scores, matchups):
 
 if __name__ == "__main__":
     scores = score_teams_from_db(week)
-    print(scores)
     update_records(scores, schedule[week-1])
-    games=cur.execute("SELECT * FROM games")
-    print(games.fetchall())
-    teams=cur.execute("SELECT * FROM teams")
-    print(teams.fetchall())
-    scores=cur.execute("SELECT * FROM artist_scores")
-    print(scores.fetchall())

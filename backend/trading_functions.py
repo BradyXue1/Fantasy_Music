@@ -1,5 +1,6 @@
 import sqlite3
 from datetime import date
+import json
 
 def trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiver):
     cur=conn.cursor()
@@ -26,8 +27,8 @@ def trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiv
 
     #So if this is a waiver wire pickup, team ONE will be the waiver team, team 2 is the human
     if waiver:
-        type1 = "Waiver Pickup"
-        type2 = "Drop"
+        type1 = "Waiver Drop"
+        type2 = "Waiver Pickup"
     else:
         type1 = "Trade"
         type2 = "Trade"    
@@ -83,6 +84,104 @@ def trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiv
             
     conn.commit()
     return True, "Trade Successful!"
+
+def propose_trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiver):
+    cur = conn.cursor()
+    
+    # Validate both teams own their artists
+    placeholders_1 = ','.join('?' * len(team_1_artist_ids))
+    cur.execute(f'''
+        SELECT COUNT(*) FROM artists
+        WHERE artist_id IN ({placeholders_1})
+        AND team_id = ?
+    ''', list(team_1_artist_ids) + [team_1_id])
+    if cur.fetchone()[0] != len(team_1_artist_ids):
+        return False, "Team 1 doesn't own all those artists"
+    
+    placeholders_2 = ','.join('?' * len(team_2_artist_ids))
+    cur.execute(f'''
+        SELECT COUNT(*) FROM artists
+        WHERE artist_id IN ({placeholders_2})
+        AND team_id = ?
+    ''', list(team_2_artist_ids) + [team_2_id])
+    if cur.fetchone()[0] != len(team_2_artist_ids):
+        return False, "Team 2 doesn't own all those artists"
+    
+    # Create trade request
+    today = date.today().isoformat()
+    cur.execute('''
+        INSERT INTO trade_requests 
+        (team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiver, created_date, status)
+        VALUES (?, ?, ?, ?, ?, ?, 'pending')
+    ''', (team_1_id, team_2_id, json.dumps(team_1_artist_ids), json.dumps(team_2_artist_ids), 
+          int(waiver), today))
+    
+    conn.commit()
+    trade_request_id = cur.lastrowid
+    return True, f"Trade request {trade_request_id} created"
+
+def accept_trade(conn, trade_request_id):
+    cur = conn.cursor()
+    
+    # Get trade request
+    cur.execute('''
+        SELECT team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiver, status
+        FROM trade_requests
+        WHERE trade_request_id = ?
+    ''', (trade_request_id,))
+    
+    result = cur.fetchone()
+    if not result:
+        return False, "Trade request not found"
+    
+    team_1_id, team_2_id, artist_ids_1_json, artist_ids_2_json, waiver, status = result
+    
+    if status != 'pending':
+        return False, f"Trade request is already {status}"
+    
+    team_1_artist_ids = json.loads(artist_ids_1_json)
+    team_2_artist_ids = json.loads(artist_ids_2_json)
+    
+    # Execute the actual trade
+    success, message = trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, bool(waiver))
+    
+    if success:
+        # Update trade request status
+        today = date.today().isoformat()
+        cur.execute('''
+            UPDATE trade_requests
+            SET status = 'accepted', decision_date = ?
+            WHERE trade_request_id = ?
+        ''', (today, trade_request_id))
+        conn.commit()
+    
+    return success, message
+
+def reject_trade(conn, trade_request_id, rejection_reason: str = None):
+    cur = conn.cursor()
+    
+    cur.execute('''
+        SELECT status FROM trade_requests WHERE trade_request_id = ?
+    ''', (trade_request_id,))
+    
+    result = cur.fetchone()
+    if not result:
+        return False, "Trade request not found"
+    
+    if result[0] != 'pending':
+        return False, f"Trade request is already {result[0]}"
+    
+    today = date.today().isoformat()
+    cur.execute('''
+        UPDATE trade_requests
+        SET status = 'rejected', decision_date = ?, rejection_reason = ?
+        WHERE trade_request_id = ?
+    ''', (today, rejection_reason, trade_request_id))
+    
+    conn.commit()
+    return True, "Trade request rejected"
+
+
 
 
 def switch_artist_genre(conn,artist_id, new_genre):

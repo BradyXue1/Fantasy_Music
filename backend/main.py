@@ -2,8 +2,9 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List
 import sqlite3
-from trading_functions import trade, switch_artist_genre
+from trading_functions import propose_trade, accept_trade, reject_trade, trade, switch_artist_genre
 import os
+import json
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
@@ -18,13 +19,35 @@ app.add_middleware(
 conn = sqlite3.connect('testing.db', check_same_thread=False)
 cur = conn.cursor()
 
-#Pydantic Model for verification with trades, add drafting later
+#Pydantic Model
 class TradeRequest(BaseModel):
     team_1_id: int
     team_2_id: int
     team_1_artist_ids: List[int]
     team_2_artist_ids: List[int]
     waiver: bool
+
+class TradeRequestCreate(BaseModel):
+    team_1_id: int
+    team_2_id: int
+    team_1_artist_ids: List[int]
+    team_2_artist_ids: List[int]
+    waiver: bool = False
+
+class TradeRequestResponse(BaseModel):
+    trade_request_id: int
+    team_1_id: int
+    team_2_id: int
+    team_1_artist_ids: List[int]
+    team_2_artist_ids: List[int]
+    waiver: bool
+    status: str
+    created_date: str
+
+class WaiverClaimCreate(BaseModel):
+    team_id: int
+    claim_artist_ids: List[int]  # Free agent to claim
+    drop_artist_ids: List[int]  # Artist to drop
 
 @app.get("/teams/{team_id}")
 def get_team(team_id: int, week: int = None):
@@ -78,21 +101,31 @@ def get_team(team_id: int, week: int = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/artists/{artist_id}/genre/{new_genre}")
-def change_artist_genre(artist_id: int, new_genre: str):
-    if new_genre not in {
-        "Hot-100",
-        "Hip-Hop",
-        "Pop",
-        "Country",
-        "Latin",
-        "Bench",
-    }: raise HTTPException(status_code=400, detail="invalid genre")
-        
-    success, message = switch_artist_genre(conn, artist_id, new_genre)
-    if not success:
-        raise HTTPException(status_code=400, detail=message)
-    return {"status": "success", "message": message}
+@app.get("/teams/{team_id}/transactions")
+def get_team_transaction_history(team_id: int):
+    try:
+        cur.execute("""
+            SELECT t.artist_id, 
+                a.artist_name,
+                t.from_team_id, 
+                tf.team_name as from_team_name,
+                t.to_team_id, 
+                tt.team_name as to_team_name,
+                t.transaction_type, 
+                t.transaction_date
+            FROM transactions t
+            LEFT JOIN teams tf ON t.from_team_id = tf.team_id
+            LEFT JOIN teams tt ON t.to_team_id = tt.team_id
+            LEFT JOIN artists a ON t.artist_id = a.artist_id
+            WHERE t.from_team_id = ? OR t.to_team_id = ?
+        """, (team_id, team_id))
+        transactions = [{
+            "artist_id": row[0], "artist_name": row[1], "from_team_id": row[2], "from_team_name": row[3],
+            "to_team_id": row[4], "to_team_name": row[5], "transaction_type": row[6], "transaction_date": row[7]
+        } for row in cur.fetchall()]
+        return transactions
+    except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/artists/{artist_id}")
 def get_artist(artist_id: int):
@@ -143,31 +176,21 @@ def get_artist(artist_id: int):
     except Exception as e:
                 raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/transactions/{team_id}")
-def get_team_transaction_history(team_id: int):
-    try:
-        cur.execute("""
-            SELECT t.artist_id, 
-                a.artist_name,
-                t.from_team_id, 
-                tf.team_name as from_team_name,
-                t.to_team_id, 
-                tt.team_name as to_team_name,
-                t.transaction_type, 
-                t.transaction_date
-            FROM transactions t
-            LEFT JOIN teams tf ON t.from_team_id = tf.team_id
-            LEFT JOIN teams tt ON t.to_team_id = tt.team_id
-            LEFT JOIN artists a ON t.artist_id = a.artist_id
-            WHERE t.from_team_id = ? OR t.to_team_id = ?
-        """, (team_id, team_id))
-        transactions = [{
-            "artist_id": row[0], "artist_name": row[1], "from_team_id": row[2], "from_team_name": row[3],
-            "to_team_id": row[4], "to_team_name": row[5], "transaction_type": row[6], "transaction_date": row[7]
-        } for row in cur.fetchall()]
-        return transactions
-    except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+@app.post("/artists/{artist_id}/genre")
+def change_artist_genre(artist_id: int, new_genre: str):
+    if new_genre not in {
+        "Hot-100",
+        "Hip-Hop",
+        "Pop",
+        "Country",
+        "Latin",
+        "Bench",
+    }: raise HTTPException(status_code=400, detail="invalid genre")
+        
+    success, message = switch_artist_genre(conn, artist_id, new_genre)
+    if not success:
+        raise HTTPException(status_code=400, detail=message)
+    return {"status": "success", "message": message}
 
 @app.get("/games/{week_id}")
 def get_games(week_id: int):
@@ -188,7 +211,7 @@ def get_games(week_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     
-@app.get("/games/{week_id}/team/{team_id}")
+@app.get("/games/{week_id}/{team_id}")
 def get_games_by_team(week_id: int, team_id: int):
     try:
         cur.execute("""
@@ -223,7 +246,7 @@ def get_standings():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/artists/waiver")
+@app.get("/waivers")
 def get_waiver_wire_artists(genre: str = 'Hot-100', week: int = 1):
     try:
         # Map genre to chart name
@@ -253,10 +276,53 @@ def get_waiver_wire_artists(genre: str = 'Hot-100', week: int = 1):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/trades")
-def execute_trade(trade_req: TradeRequest):
+@app.post("/waivers/claim")
+def claim_waiver(claim: WaiverClaimCreate):
     try:
+        # Validate artist is free agent, team owns drop_artist_id
+        placeholders = ','.join('?' * len(claim.drop_artist_ids))
+        cur.execute(f'''
+                SELECT COUNT(*) FROM artists
+                WHERE artist_id IN ({placeholders})
+                AND team_id = ?
+            ''', list(claim.drop_artist_ids) + [claim.team_id])
+        if cur.fetchone()[0] != len(claim.drop_artist_ids):
+            print("Error: Team doesn't own all those artists")
+            return False, "Error: Team doesn't own all those artists"
+        placeholders = ','.join('?' * len(claim.claim_artist_ids))
+        cur.execute(f'''
+            SELECT COUNT(*) FROM artists
+            WHERE artist_id IN ({placeholders})
+            AND team_id = ?
+        ''', list(claim.claim_artist_ids) + [1])
+        if cur.fetchone()[0] != len(claim.claim_artist_ids):
+            print("Error: Those artists aren't all available on the waiver wire")
+            return False, "Error: Those artists aren't all available on the waiver wire"
+        # Execute immediately without proposal
         success, message = trade(
+            conn,
+            claim.team_id,  # team claiming
+            1,  # no other team
+            claim.drop_artist_ids,
+            claim.claim_artist_ids,
+            waiver=True
+        )
+        if not success:
+            raise HTTPException(status_code=400, detail=message)
+        
+        return {
+            "status": "success",
+            "team_id": claim.team_id,
+            "claimed_artists": claim.claim_artist_ids,
+            "dropped_artists": claim.drop_artist_ids
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/trades/propose")
+def propose_trade_endpoint(trade_req: TradeRequestCreate):
+    try:
+        success, message = propose_trade(
             conn,
             trade_req.team_1_id,
             trade_req.team_2_id,
@@ -268,17 +334,75 @@ def execute_trade(trade_req: TradeRequest):
         if not success:
             raise HTTPException(status_code=400, detail=message)
         
+        # Extract trade_request_id from message if needed, or query it
+        cur.execute('''
+            SELECT trade_request_id, created_date FROM trade_requests
+            WHERE team_1_id = ? AND team_2_id = ? AND status = 'pending'
+            ORDER BY created_date DESC LIMIT 1
+        ''', (trade_req.team_1_id, trade_req.team_2_id))
+        trade_id, created = cur.fetchone()
+        
         return {
             "status": "success",
-            "team_1_id": trade_req.team_1_id,
-            "team_2_id": trade_req.team_2_id,
-            "waiver": trade_req.waiver
+            "trade_request_id": trade_id,
+            "message": message
         }
-    except HTTPException as he:
-        raise he
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/trades/{trade_request_id}/accept")
+def accept_trade_endpoint(trade_request_id: int):
+    try:
+        success, message = accept_trade(conn, trade_request_id)
+        
+        if not success:
+            raise HTTPException(status_code=400, detail=message)
+        
+        return {"status": "success", "message": message}
     except Exception as e:
         conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/trades/{trade_request_id}/reject")
+def reject_trade_endpoint(trade_request_id: int, rejection_reason: str = None):
+    try:
+        success, message = reject_trade(conn, trade_request_id, rejection_reason)
+        
+        if not success:
+            raise HTTPException(status_code=400, detail=message)
+        
+        return {"status": "success", "message": message}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/trades/pending/{team_id}")
+def get_pending_trades(team_id: int):
+    """Get all pending trades for a team (ones they need to respond to)"""
+    try:
+        cur.execute('''
+            SELECT trade_request_id, team_1_id, team_2_id, team_1_artist_ids, 
+                   team_2_artist_ids, waiver, created_date
+            FROM trade_requests
+            WHERE team_2_id = ? AND status = 'pending'
+            ORDER BY created_date DESC
+        ''', (team_id,))
+        
+        trades = []
+        for row in cur.fetchall():
+            trades.append({
+                "trade_request_id": row[0],
+                "team_1_id": row[1],
+                "team_2_id": row[2],
+                "team_1_artist_ids": json.loads(row[3]),
+                "team_2_artist_ids": json.loads(row[4]),
+                "waiver": bool(row[5]),
+                "created_date": row[6]
+            })
+        
+        return {"team_id": team_id, "pending_trades": trades}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 if __name__ == "__main__":
     conn = sqlite3.connect('testing.db', check_same_thread=False)
