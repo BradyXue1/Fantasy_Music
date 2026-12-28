@@ -79,6 +79,22 @@ cur.execute("""
 """)
 
 cur.execute("""
+    CREATE TABLE trade_requests (
+        trade_request_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        team_1_id INTEGER NOT NULL,
+        team_2_id INTEGER NOT NULL,
+        team_1_artist_ids TEXT NOT NULL,  -- JSON array
+        team_2_artist_ids TEXT NOT NULL,  -- JSON array
+        waiver INTEGER DEFAULT 0,
+        status TEXT DEFAULT 'pending',    -- pending, accepted, rejected
+        created_date TEXT NOT NULL,
+        decision_date TEXT,
+        FOREIGN KEY (team_1_id) REFERENCES teams(team_id),
+        FOREIGN KEY (team_2_id) REFERENCES teams(team_id)
+    )
+""")
+
+cur.execute("""
     INSERT INTO owners (owner_name) VALUES
         ('Waiver Wire'),
         ('Ahmed and Peter'),
@@ -119,8 +135,8 @@ cur.execute("""
         ("4","Kanye West","Latin")
 """)
 
-dataset=pl.read_csv("Fantasy_Music/data/artists_cleaned.csv", has_header=False)
-for name in dataset['column_0']:
+dataset=pl.read_csv("data/artists_cleaned.csv", has_header=False)
+for name in dataset.to_series(0):
 # Check if artist already exists
     cur.execute("SELECT COUNT(*) FROM artists WHERE artist_name = ?", (name,))
     exists = cur.fetchone()[0] > 0

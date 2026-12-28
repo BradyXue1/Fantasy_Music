@@ -26,7 +26,7 @@ class TradeRequest(BaseModel):
     team_2_artist_ids: List[int]
     waiver: bool
 
-@app.get("/teams/{team_id}/roster")
+@app.get("/teams/{team_id}")
 def get_team(team_id: int, week: int = None):
     try:
         cur.execute("""SELECT t.team_name, o.owner_name, t.team_wins, t.team_losses, t.team_ties
@@ -77,6 +77,22 @@ def get_team(team_id: int, week: int = None):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/artists/{artist_id}/genre/{new_genre}")
+def change_artist_genre(artist_id: int, new_genre: str):
+    if new_genre not in {
+        "Hot-100",
+        "Hip-Hop",
+        "Pop",
+        "Country",
+        "Latin",
+        "Bench",
+    }: raise HTTPException(status_code=400, detail="invalid genre")
+        
+    success, message = switch_artist_genre(conn, artist_id, new_genre)
+    if not success:
+        raise HTTPException(status_code=400, detail=message)
+    return {"status": "success", "message": message}
 
 @app.get("/artists/{artist_id}")
 def get_artist(artist_id: int):
@@ -263,22 +279,6 @@ def execute_trade(trade_req: TradeRequest):
     except Exception as e:
         conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/artists/{artist_id}/genre/{new_genre}")
-def change_artist_genre(artist_id: int, new_genre: str):
-    if new_genre not in {
-        "Hot-100",
-        "Hip-Hop",
-        "Pop",
-        "Country",
-        "Latin",
-        "Bench",
-    }: raise HTTPException(status_code=400, detail="invalid genre")
-        
-    success, message = switch_artist_genre(conn, artist_id, new_genre)
-    if not success:
-        raise HTTPException(status_code=400, detail=message)
-    return {"status": "success", "message": message}
 
 if __name__ == "__main__":
     conn = sqlite3.connect('testing.db', check_same_thread=False)

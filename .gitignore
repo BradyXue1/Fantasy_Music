@@ -1,9 +1,16 @@
+data
+testing.db
+artist_scores_country-songs.csv
+artist_scores_hot-100.csv
+artist_scores_latin-songs.csv
+artist_scores_pop-songs.csv
+artist_scores_r-b-hip-hop-songs.csv
+
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
 *$py.class
-
-data
 # C extensions
 *.so
 

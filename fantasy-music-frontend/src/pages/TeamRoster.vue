@@ -11,6 +11,11 @@
         placeholder="Enter team ID"
         class="border p-2 w-32"
       />
+      <label class="block mb-2 mt-2">Week:</label>
+      <input 
+        v-model.number="weekId" 
+        type="number" 
+        class="border p-2 w-32" />
       <button 
         @click="fetchRoster"
         class="bg-blue-500 text-white p-2 ml-2 rounded"
@@ -57,6 +62,7 @@ import { ref } from 'vue'
 import { api } from '../api'
 
 const teamId = ref(1)
+const weekId = ref(null)
 const team = ref(null)
 const artists = ref([])
 const loading = ref(false)
@@ -67,7 +73,11 @@ const fetchRoster = async () => {
   error.value = null
   
   try {
-    const response = await api.get(`/teams/${teamId.value}/roster`)
+    const response = await api.get(`/teams/${teamId.value}/roster`, {
+        params: {
+            week: weekId.value
+        }
+    })
     team.value = response.data
     artists.value = response.data.artists
   } catch (err) {
