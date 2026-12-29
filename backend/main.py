@@ -28,10 +28,10 @@ class TradeRequest(BaseModel):
     waiver: bool
 
 class TradeRequestCreate(BaseModel):
-    team_1_id: int
-    team_2_id: int
-    team_1_artist_ids: List[int]
-    team_2_artist_ids: List[int]
+    proposing_team_id: int
+    receiving_team_id: int
+    proposing_artist_ids: List[int]
+    receiving_artist_ids: List[int]
     waiver: bool = False
 
 class TradeRequestResponse(BaseModel):
@@ -176,7 +176,7 @@ def get_artist(artist_id: int):
     except Exception as e:
                 raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/artists/{artist_id}/genre")
+@app.post("/artists/{artist_id}/change_genre")
 def change_artist_genre(artist_id: int, new_genre: str):
     if new_genre not in {
         "Hot-100",
@@ -185,7 +185,7 @@ def change_artist_genre(artist_id: int, new_genre: str):
         "Country",
         "Latin",
         "Bench",
-    }: raise HTTPException(status_code=400, detail="invalid genre")
+    }: raise HTTPException(status_code=400, detail="Invalid genre, enter Hot-100, Hip-Hop, Pop, Country, Latin, or Bench")
         
     success, message = switch_artist_genre(conn, artist_id, new_genre)
     if not success:
@@ -243,6 +243,51 @@ def get_standings():
             "team_id": row[0], "team_name": row[1], "wins": row[2], "losses": row[3], "ties": row[4]
         } for row in cur.fetchall()]
         return standings
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/leaderboard")
+def get_leaderboard(week: int):
+    try:
+        cur.execute("""
+            SELECT s.artist_id, a.artist_name, s.week_number, s.chart, s.score_points
+            FROM artist_scores s
+            LEFT JOIN artists a ON s.artist_id = a.artist_id
+            WHERE s.week_number = ?
+            ORDER BY s.score_points DESC
+            LIMIT 10
+        """, [week])
+        scores = [{
+            "artist_id": row[0], "artist_name": row[1], "week": row[2], "genre": row[3], "score": row[4]
+        } for row in cur.fetchall()]
+        return scores
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/leaderboard/{genre}")
+def get_leaderboard_by_genre(week: int, genre: str = "Hot-100"):
+    if genre not in {
+            "Hot-100",
+            "Hip-Hop",
+            "Pop",
+            "Country",
+            "Latin",
+            "Bench",
+        }: raise HTTPException(status_code=400, detail="Invalid genre, enter Hot-100, Hip-Hop, Pop, Country, Latin, or Bench")
+    try:
+        cur.execute("""
+            SELECT s.artist_id, a.artist_name, s.week_number, s.chart, s.score_points
+            FROM artist_scores s
+            LEFT JOIN artists a ON s.artist_id = a.artist_id
+            WHERE s.week_number = ?
+            AND s.chart = ?
+            ORDER BY s.score_points DESC
+            LIMIT 10
+        """, [week, genre])
+        scores = [{
+            "artist_id": row[0], "artist_name": row[1], "week": row[2], "genre": row[3], "score": row[4]
+        } for row in cur.fetchall()]
+        return scores
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -351,7 +396,7 @@ def propose_trade_endpoint(trade_req: TradeRequestCreate):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/trades/{trade_request_id}/accept")
-def accept_trade_endpoint(trade_request_id: int):
+def accept_trade(trade_request_id: int):
     try:
         success, message = accept_trade(conn, trade_request_id)
         
@@ -364,7 +409,7 @@ def accept_trade_endpoint(trade_request_id: int):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/trades/{trade_request_id}/reject")
-def reject_trade_endpoint(trade_request_id: int, rejection_reason: str = None):
+def reject_trade(trade_request_id: int, rejection_reason: str = None):
     try:
         success, message = reject_trade(conn, trade_request_id, rejection_reason)
         
@@ -402,7 +447,6 @@ def get_pending_trades(team_id: int):
         return {"team_id": team_id, "pending_trades": trades}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
 
 if __name__ == "__main__":
     conn = sqlite3.connect('testing.db', check_same_thread=False)
