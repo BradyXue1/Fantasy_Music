@@ -33,12 +33,18 @@ def trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiv
         type1 = "Trade"
         type2 = "Trade"    
     today=date.today()
-
-    cur.execute(f'''
-        UPDATE artists
-        SET team_id = ?, artist_genre = "Bench"
-        WHERE artist_id IN ({placeholders_1})
-    ''', [team_2_id] + list(team_1_artist_ids))
+    if waiver:
+        cur.execute(f'''
+            UPDATE artists
+            SET team_id = ?, artist_genre = null
+            WHERE artist_id IN ({placeholders_1})
+        ''', [team_2_id] + list(team_1_artist_ids))
+    else:    
+        cur.execute(f'''
+            UPDATE artists
+            SET team_id = ?, artist_genre = "Bench"
+            WHERE artist_id IN ({placeholders_1})
+        ''', [team_2_id] + list(team_1_artist_ids))
     cur.execute(f'''
         UPDATE artists
         SET team_id = ?, artist_genre = "Bench"
@@ -180,9 +186,6 @@ def reject_trade(conn, trade_request_id, rejection_reason: str = None):
     
     conn.commit()
     return True, "Trade request rejected"
-
-
-
 
 def switch_artist_genre(conn,artist_id, new_genre):
     cur=conn.cursor()

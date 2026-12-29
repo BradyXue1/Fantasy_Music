@@ -8,7 +8,6 @@ import json
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -19,7 +18,6 @@ app.add_middleware(
 conn = sqlite3.connect('testing.db', check_same_thread=False)
 cur = conn.cursor()
 
-#Pydantic Model
 class TradeRequest(BaseModel):
     team_1_id: int
     team_2_id: int
@@ -126,6 +124,34 @@ def get_team_transaction_history(team_id: int):
         return transactions
     except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/teams/{team_id}/trade_requests")
+def get_pending_trades(team_id: int):
+    """Get all pending trades for a team (ones they need to respond to)"""
+    try:
+        cur.execute('''
+            SELECT trade_request_id, team_1_id, team_2_id, team_1_artist_ids, 
+                   team_2_artist_ids, waiver, created_date
+            FROM trade_requests
+            WHERE team_2_id = ? AND status = 'pending'
+            ORDER BY created_date DESC
+        ''', (team_id,))
+        
+        trades = []
+        for row in cur.fetchall():
+            trades.append({
+                "trade_request_id": row[0],
+                "team_1_id": row[1],
+                "team_2_id": row[2],
+                "team_1_artist_ids": json.loads(row[3]),
+                "team_2_artist_ids": json.loads(row[4]),
+                "waiver": bool(row[5]),
+                "created_date": row[6]
+            })
+        
+        return {"team_id": team_id, "pending_trades": trades}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/artists/{artist_id}")
 def get_artist(artist_id: int):
@@ -322,7 +348,7 @@ def get_waiver_wire_artists(genre: str = 'Hot-100', week: int = 1):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/waivers/claim")
-def claim_waiver(claim: WaiverClaimCreate):
+def claim(claim: WaiverClaimCreate):
     try:
         # Validate artist is free agent, team owns drop_artist_id
         placeholders = ','.join('?' * len(claim.drop_artist_ids))
@@ -365,7 +391,7 @@ def claim_waiver(claim: WaiverClaimCreate):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/trades/propose")
-def propose_trade_endpoint(trade_req: TradeRequestCreate):
+def propose_trade(trade_req: TradeRequestCreate):
     try:
         success, message = propose_trade(
             conn,
@@ -417,34 +443,6 @@ def reject_trade(trade_request_id: int, rejection_reason: str = None):
             raise HTTPException(status_code=400, detail=message)
         
         return {"status": "success", "message": message}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/trades/pending/{team_id}")
-def get_pending_trades(team_id: int):
-    """Get all pending trades for a team (ones they need to respond to)"""
-    try:
-        cur.execute('''
-            SELECT trade_request_id, team_1_id, team_2_id, team_1_artist_ids, 
-                   team_2_artist_ids, waiver, created_date
-            FROM trade_requests
-            WHERE team_2_id = ? AND status = 'pending'
-            ORDER BY created_date DESC
-        ''', (team_id,))
-        
-        trades = []
-        for row in cur.fetchall():
-            trades.append({
-                "trade_request_id": row[0],
-                "team_1_id": row[1],
-                "team_2_id": row[2],
-                "team_1_artist_ids": json.loads(row[3]),
-                "team_2_artist_ids": json.loads(row[4]),
-                "waiver": bool(row[5]),
-                "created_date": row[6]
-            })
-        
-        return {"team_id": team_id, "pending_trades": trades}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
