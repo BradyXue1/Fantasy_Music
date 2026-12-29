@@ -91,7 +91,7 @@ def trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiv
     conn.commit()
     return True, "Trade Successful!"
 
-def propose_trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiver):
+def propose_a_trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_ids, waiver):
     cur = conn.cursor()
     
     # Validate both teams own their artists
@@ -126,7 +126,7 @@ def propose_trade(conn, team_1_id, team_2_id, team_1_artist_ids, team_2_artist_i
     trade_request_id = cur.lastrowid
     return True, f"Trade request {trade_request_id} created"
 
-def accept_trade(conn, trade_request_id):
+def accept_a_trade(conn, trade_request_id):
     cur = conn.cursor()
     
     # Get trade request
@@ -163,7 +163,7 @@ def accept_trade(conn, trade_request_id):
     
     return success, message
 
-def reject_trade(conn, trade_request_id, rejection_reason: str = None):
+def reject_a_trade(conn, trade_request_id, rejection_reason: str = None):
     cur = conn.cursor()
     
     cur.execute('''
@@ -180,9 +180,9 @@ def reject_trade(conn, trade_request_id, rejection_reason: str = None):
     today = date.today().isoformat()
     cur.execute('''
         UPDATE trade_requests
-        SET status = 'rejected', decision_date = ?, rejection_reason = ?
+        SET status = 'rejected', decision_date = ?
         WHERE trade_request_id = ?
-    ''', (today, rejection_reason, trade_request_id))
+    ''', (today, trade_request_id))
     
     conn.commit()
     return True, "Trade request rejected"

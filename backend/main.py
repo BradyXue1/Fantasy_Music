@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List
 import sqlite3
-from trading_functions import propose_trade, accept_trade, reject_trade, trade, switch_artist_genre
+from trading_functions import propose_a_trade, accept_a_trade, reject_a_trade, trade, switch_artist_genre
 import os
 import json
 from fastapi.middleware.cors import CORSMiddleware
@@ -130,23 +130,37 @@ def get_pending_trades(team_id: int):
     """Get all pending trades for a team (ones they need to respond to)"""
     try:
         cur.execute('''
-            SELECT trade_request_id, team_1_id, team_2_id, team_1_artist_ids, 
-                   team_2_artist_ids, waiver, created_date
-            FROM trade_requests
-            WHERE team_2_id = ? AND status = 'pending'
-            ORDER BY created_date DESC
+            SELECT r.trade_request_id, r.team_1_id, t1.team_name, 
+                   r.team_2_id, t2.team_name, 
+                   r.team_1_artist_ids, r.team_2_artist_ids, r.created_date
+            FROM trade_requests r
+            JOIN teams t1 ON r.team_1_id = t1.team_id
+            JOIN teams t2 ON r.team_2_id = t2.team_id
+            WHERE r.team_2_id = ? AND r.status = 'pending'
+            ORDER BY r.created_date DESC
         ''', (team_id,))
         
         trades = []
         for row in cur.fetchall():
+            team_1_ids = json.loads(row[5])
+            team_2_ids = json.loads(row[6])
+            
+            # Get artist names
+            cur.execute('SELECT artist_id, artist_name FROM artists WHERE artist_id IN ({})'.format(
+                ','.join('?' * len(team_1_ids + team_2_ids))
+            ), team_1_ids + team_2_ids)
+            
+            artist_map = {r[0]: r[1] for r in cur.fetchall()}
+            
             trades.append({
                 "trade_request_id": row[0],
                 "team_1_id": row[1],
-                "team_2_id": row[2],
-                "team_1_artist_ids": json.loads(row[3]),
-                "team_2_artist_ids": json.loads(row[4]),
-                "waiver": bool(row[5]),
-                "created_date": row[6]
+                "team_1_name": row[2],
+                "team_2_id": row[3],
+                "team_2_name": row[4],
+                "team_1_artists": [{"id": aid, "name": artist_map.get(aid)} for aid in team_1_ids],
+                "team_2_artists": [{"id": aid, "name": artist_map.get(aid)} for aid in team_2_ids],
+                "created_date": row[7]
             })
         
         return {"team_id": team_id, "pending_trades": trades}
@@ -393,12 +407,12 @@ def claim(claim: WaiverClaimCreate):
 @app.post("/trades/propose")
 def propose_trade(trade_req: TradeRequestCreate):
     try:
-        success, message = propose_trade(
+        success, message = propose_a_trade(
             conn,
-            trade_req.team_1_id,
-            trade_req.team_2_id,
-            trade_req.team_1_artist_ids,
-            trade_req.team_2_artist_ids,
+            trade_req.proposing_team_id,
+            trade_req.receiving_team_id,
+            trade_req.proposing_artist_ids,
+            trade_req.receiving_artist_ids,
             trade_req.waiver
         )
         
@@ -410,7 +424,7 @@ def propose_trade(trade_req: TradeRequestCreate):
             SELECT trade_request_id, created_date FROM trade_requests
             WHERE team_1_id = ? AND team_2_id = ? AND status = 'pending'
             ORDER BY created_date DESC LIMIT 1
-        ''', (trade_req.team_1_id, trade_req.team_2_id))
+        ''', (trade_req.proposing_team_id, trade_req.receiving_team_id))
         trade_id, created = cur.fetchone()
         
         return {
@@ -424,7 +438,7 @@ def propose_trade(trade_req: TradeRequestCreate):
 @app.post("/trades/{trade_request_id}/accept")
 def accept_trade(trade_request_id: int):
     try:
-        success, message = accept_trade(conn, trade_request_id)
+        success, message = accept_a_trade(conn, trade_request_id)
         
         if not success:
             raise HTTPException(status_code=400, detail=message)
@@ -435,9 +449,9 @@ def accept_trade(trade_request_id: int):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/trades/{trade_request_id}/reject")
-def reject_trade(trade_request_id: int, rejection_reason: str = None):
+def reject_trade(trade_request_id: int):
     try:
-        success, message = reject_trade(conn, trade_request_id, rejection_reason)
+        success, message = reject_a_trade(conn, trade_request_id)
         
         if not success:
             raise HTTPException(status_code=400, detail=message)
