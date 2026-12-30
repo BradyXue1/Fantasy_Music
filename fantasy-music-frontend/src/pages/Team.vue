@@ -20,7 +20,6 @@
             ]"
           >
             <div class="font-semibold">{{ t.team_name }}</div>
-            <div class="text-sm text-gray-600">{{ t.owner_name }}</div>
           </button>
         </div>
       </div>

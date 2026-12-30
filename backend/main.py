@@ -302,7 +302,7 @@ def get_standings():
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/leaderboard")
-def get_leaderboard(week: int):
+def get_leaderboard(week: int = 1):
     try:
         cur.execute("""
             SELECT s.artist_id, a.artist_name, s.week_number, s.chart, s.score_points
@@ -320,8 +320,9 @@ def get_leaderboard(week: int):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/leaderboard/{genre}")
-def get_leaderboard_by_genre(week: int, genre: str = "Hot-100"):
+def get_leaderboard_by_genre(week: int = 1, genre: str = "Hot-100"):
     if genre not in {
+            "All",
             "Hot-100",
             "Hip-Hop",
             "Pop",
@@ -329,6 +330,17 @@ def get_leaderboard_by_genre(week: int, genre: str = "Hot-100"):
             "Latin",
             "Bench",
         }: raise HTTPException(status_code=400, detail="Invalid genre, enter Hot-100, Hip-Hop, Pop, Country, Latin, or Bench")
+    chart_map = {
+        'Hot-100': 'hot-100',
+        'Hip-Hop': 'r-b-hip-hop-songs',
+        'Pop': 'pop-songs',
+        'Country': 'country-songs',
+        'Latin': 'latin-songs',
+        'Bench': 'hot-100'
+    }
+    chart = chart_map.get(genre)
+    if genre == "All":
+        return get_leaderboard(week)
     try:
         cur.execute("""
             SELECT s.artist_id, a.artist_name, s.week_number, s.chart, s.score_points
@@ -338,7 +350,7 @@ def get_leaderboard_by_genre(week: int, genre: str = "Hot-100"):
             AND s.chart = ?
             ORDER BY s.score_points DESC
             LIMIT 10
-        """, [week, genre])
+        """, [week, chart])
         scores = [{
             "artist_id": row[0], "artist_name": row[1], "week": row[2], "genre": row[3], "score": row[4]
         } for row in cur.fetchall()]
