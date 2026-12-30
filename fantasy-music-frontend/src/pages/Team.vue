@@ -1,7 +1,7 @@
 <template>
   <div class="container mx-auto p-4">
     <div v-if="!showTransactions && !showRequests">
-      <h1 class="text-2xl font-bold mb-6">Fantasy Music - Team Roster</h1>
+      <h1 class="text-2xl font-bold mb-6">Team Roster</h1>
       
       <!-- Team Selection -->
       <div class="mb-6">

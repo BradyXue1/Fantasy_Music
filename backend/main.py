@@ -184,6 +184,7 @@ def get_pending_trades(team_id: int):
 @app.get("/artists/{artist_name}")
 def get_artist(artist_name: str):
     try:
+        print(f"DEBUG: Searching for artist: '{artist_name}'")
         cur.execute("""
             SELECT a.artist_id, a.artist_name, a.team_id, t.team_name,
                 a.artist_genre, s.week_number,
