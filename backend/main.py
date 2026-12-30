@@ -47,6 +47,20 @@ class WaiverClaimCreate(BaseModel):
     claim_artist_ids: List[int]  # Free agent to claim
     drop_artist_ids: List[int]  # Artist to drop
 
+@app.get("/teams")
+def get_all_teams():
+    cur.execute('''
+        SELECT t.team_id, t.team_name, t.owner_id, o.owner_name, t.team_wins, t.team_losses, t.team_ties
+        FROM teams t
+        LEFT JOIN owners o ON t.owner_id = o.owner_id
+        WHERE team_id != 1
+        ORDER BY t.team_wins DESC
+    ''')
+    teams = [{"team_id": row[0], "team_name": row[1], "owner_id": row[2], "owner_name": row[3],
+              "wins": row[4], "losses": row[5], "ties": row[6]} 
+             for row in cur.fetchall()]
+    return {"teams": teams}
+
 @app.get("/teams/{team_id}")
 def get_team(team_id: int, week: int = None):
     try:
