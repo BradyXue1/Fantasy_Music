@@ -181,8 +181,8 @@ def get_pending_trades(team_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/artists/{artist_id}")
-def get_artist(artist_id: int):
+@app.get("/artists/{artist_name}")
+def get_artist(artist_name: str):
     try:
         cur.execute("""
             SELECT a.artist_id, a.artist_name, a.team_id, t.team_name,
@@ -195,11 +195,11 @@ def get_artist(artist_id: int):
             FROM artists a
             LEFT JOIN artist_scores s ON a.artist_id = s.artist_id
             LEFT JOIN teams t ON a.team_id = t.team_id
-            WHERE a.artist_id = ?
+            WHERE LOWER(a.artist_name) = LOWER(?)
             GROUP BY a.artist_id, a.artist_name, a.team_id,
                      t.team_name, a.artist_genre, s.week_number
             ORDER BY s.week_number DESC
-        """, [artist_id])
+        """, [artist_name])
 
         rows = cur.fetchall()
 
@@ -228,7 +228,7 @@ def get_artist(artist_id: int):
         }
         return artist
     except Exception as e:
-                raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/artists/{artist_id}/change_genre")
 def change_artist_genre(artist_id: int, new_genre: str):
