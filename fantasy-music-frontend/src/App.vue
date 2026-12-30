@@ -14,7 +14,7 @@
 <script setup>
 import { ref } from 'vue'
 import Standings from './pages/Standings.vue'
-import Teams from './pages/TeamRoster.vue'
+import Teams from './pages/Team.vue'
 
 const currentPage = ref('standings')
 </script>

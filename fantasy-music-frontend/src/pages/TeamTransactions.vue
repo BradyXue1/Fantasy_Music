@@ -11,6 +11,14 @@
 
     <div v-if="loading">Loading transactions...</div>
     <div v-if="error" class="text-red-500">{{ error }}</div>
+    <div v-if="!loading && !error && !transactions.length" class="text-gray-500">
+      No transactions found
+    </div>
+
+    <!-- DEBUG INFO -->
+    <div v-if="transactions.length" class="mb-2 text-sm text-gray-600">
+      Found {{ transactions.length }} transactions
+    </div>
 
     <table v-if="transactions.length" class="w-full border">
       <thead class="bg-gray-100">
@@ -18,8 +26,8 @@
           <th class="border p-2">Date</th>
           <th class="border p-2">Artist</th>
           <th class="border p-2">Type</th>
-          <th class="border p-2">From: </th>
-          <th class="border p-2">To: </th>
+          <th class="border p-2">From</th>
+          <th class="border p-2">To</th>
         </tr>
       </thead>
       <tbody>
@@ -34,7 +42,6 @@
     </table>
   </div>
 </template>
-
 <script setup>
 import { ref, onMounted } from 'vue'
 import { api } from '../api'
@@ -54,7 +61,14 @@ onMounted(async () => {
   
   try {
     const response = await api.get(`/teams/${props.teamId}/transactions`)
-    transactions.value = response.data
+    console.log('API Response:', response.data)  // DEBUG
+    
+    // Check if response is nested (might be response.data.transactions instead)
+    transactions.value = Array.isArray(response.data) 
+      ? response.data 
+      : response.data.transactions || []
+      
+    console.log('Transactions:', transactions.value)  // DEBUG
   } catch (err) {
     error.value = 'Failed to load transactions'
     console.error(err)
