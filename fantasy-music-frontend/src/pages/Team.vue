@@ -56,22 +56,22 @@
             <!-- Roster Table -->
             <div v-if="team && artists.length" class="overflow-x-auto">
                 <h3 class="text-xl font-bold mb-3">Roster (Week {{weekId}})</h3>
-                <table style="width: 500px; margin: 0 auto; table-layout: fixed; border-collapse: collapse;">
+                <table style="margin-left: auto; margin-right: auto;">
                     <thead class="bg-gray-800 text-white">
                         <tr>
-                            <th class="border p-3 text-left">Artist</th>
+                            <th style="padding:0 10px" class="border p-3 text-left">Artist</th>
                             <th class="border p-3 text-left">Genre</th>
                             <th class="border p-3 text-right">Total Score</th>
-                            <th class="border p-3 text-right">Week {{weekId}} Score</th>
+                            <th style="padding:0 10px" class="border p-3 text-right">Week {{weekId}} Score</th>
                             <th class="border p-3 text-center">Switch Genre</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-for="artist in artists" :key="artist.artist_id" class="hover:bg-gray-50">
-                            <td class="border p-3">{{ artist.artist_name }}</td>
+                            <td style="padding:0 10px" class="border p-3">{{ artist.artist_name }}</td>
                             <td class="border p-3">{{ artist.genre }}</td>
                             <td class="border p-3 text-right font-semibold">{{ artist.total_score }}</td>
-                            <td class="border p-3 text-right font-semibold text-green-600">{{ artist.week_score }}</td>
+                            <td style="padding:0 10px" class="border p-3 text-right font-semibold text-green-600">{{ artist.week_score }}</td>
                             <td class="border p-3 text-center relative">
                                 <div class="relative inline-block">
                                     <button
@@ -191,7 +191,5 @@
             console.error('Failed to change genre:', err.response?.data?.detail || err)
         }
     }
-    onMounted(() => {
-        fetchTeams()
-    })
+    onMounted(fetchTeams)
 </script>

@@ -32,18 +32,18 @@
           </button>
         </div>
         
-        <table style="width: 450px; margin: 0 auto; table-layout: fixed; border-collapse: collapse;" v-if="leaderboard.length" class="w-full border">
+        <table style="margin-left: auto; margin-right: auto;" v-if="leaderboard.length" class="w-full border">
             <thead class="bg-gray-100">
             <tr>
                 <th class="border p-2">Name</th>
-                <th class="border p-2">Genre</th>
+                <th v-if = "genre==='All'" class="border p-2">Genre</th>
                 <th class="border p-2">Score</th>
             </tr>
         </thead>
             <tbody>
                 <tr v-for="artist in leaderboard" :key="artist.artist_id" class="border">
                     <td class="border p-2">{{ artist.artist_name }}</td>
-                    <td class="border p-2">{{ artist.genre }}</td>
+                    <td v-if = "genre==='All'" class="border p-2">{{ artist.genre }}</td>
                     <td class="border p-2">{{ artist.score }}</td>
                 </tr>
             </tbody>
