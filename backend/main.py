@@ -45,7 +45,7 @@ class TradeRequestResponse(BaseModel):
 class WaiverClaimCreate(BaseModel):
     team_id: int
     claim_artist_ids: List[int]  # Free agent to claim
-    drop_artist_ids: List[int]  # Artist to drop
+    drop_artist_ids: List[int] = []  # Artist to drop
 
 @app.get("/teams")
 def get_all_teams():

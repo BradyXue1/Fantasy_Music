@@ -63,7 +63,7 @@
                             <th class="border p-3 text-left">Genre</th>
                             <th class="border p-3 text-right">Total Score</th>
                             <th style="padding:0 10px" class="border p-3 text-right">Week {{weekId}} Score</th>
-                            <th class="border p-3 text-center">Switch Genre</th>
+                            <th class="border p-3 text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -72,26 +72,29 @@
                             <td class="border p-3">{{ artist.genre }}</td>
                             <td class="border p-3 text-right font-semibold">{{ artist.total_score }}</td>
                             <td style="padding:0 10px" class="border p-3 text-right font-semibold text-green-600">{{ artist.week_score }}</td>
-                            <td class="border p-3 text-center relative">
-                                <div class="relative inline-block">
-                                    <button
-                                        @click="toggleDropdown(artist.artist_id)"
-                                        class="bg-blue-500 hover:bg-blue-600 text-white rounded p-2 text-sm"
-                                        >
-                                        Change Genre
-                                    </button>
-                                    <div
-                                        v-if="openDropdown === artist.artist_id"
-                                        class="absolute right-0 mt-1 bg-white border rounded shadow-lg z-10 min-w-32"
-                                        >
+                            <td class="border p-3 text-center">
+                                <div class="flex justify-center gap-2">
+                                    <!-- Change Genre -->
+                                    <div class="relative">
                                         <button
-                                            v-for="g in genres"
-                                            :key="g"
-                                            @click="selectGenre(artist.artist_id, g)"
-                                            class="block w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                                            @click="toggleDropdown(artist.artist_id)"
+                                            class="bg-blue-500 hover:bg-blue-600 text-white rounded p-2 text-sm"
                                         >
-                                            {{ g }}
+                                            Change Genre
                                         </button>
+                                        <div
+                                            v-if="openDropdown === artist.artist_id"
+                                            class="absolute right-0 mt-1 bg-white border rounded shadow-lg z-20 min-w-32"
+                                        >
+                                            <button
+                                                v-for="g in genres"
+                                                :key="g"
+                                                @click="selectGenre(artist.artist_id, g)"
+                                                class="block w-full text-left px-3 py-2 text-sm hover:bg-gray-100"
+                                            >
+                                                {{ g }}
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </td>
@@ -173,8 +176,8 @@
         : artistId
     }
     const selectGenre = async (artistId, genre) => {
-    openDropdown.value = null
-    await changeGenre(artistId, genre)
+        openDropdown.value = null
+        await changeGenre(artistId, genre)
     }
     const genres = ['Hot-100', 'Hip-Hop', 'Pop', 'Country', 'Latin', 'Bench']
     const changeGenre = async (artist_id, new_genre) => {
