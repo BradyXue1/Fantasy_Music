@@ -97,7 +97,7 @@
                                 />
 
                                 <label class="block text-sm font-semibold mb-1">
-                                    Artist ID to Drop (Optional)
+                                    Artist ID to Drop
                                 </label>
 
                                 <input
