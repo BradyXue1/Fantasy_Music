@@ -54,6 +54,7 @@
                 @click="
                     tradeTeamId = t.team_id,
                     tradeTeamName = t.team_name,
+                    artistNames = [],
                     tradeArtistNames = [],
                     loadTradeArtists(t.team_id)
                 "
