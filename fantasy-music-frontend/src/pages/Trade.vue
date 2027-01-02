@@ -1,0 +1,104 @@
+
+<template>
+    <div class="container mx-auto p-4">
+        <!-- Loading & Error States -->
+        <div v-if="loading" class="text-center py-8">
+            <div class="text-lg text-gray-600">Loading roster...</div>
+        </div>
+
+        <div v-if="error" class="bg-red-100 border border-red-400 text-red-700 p-4 rounded mb-4">
+            {{ error }}
+        </div>
+
+        <h1 class="text-2xl font-bold mb-6">Make a Trade Request</h1>
+
+        <!-- Your Team -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-3">Select YOUR Team</h2>
+
+            <div v-if="teamsLoading" class="text-gray-500">
+                Loading teams...
+            </div>
+
+            <div v-else class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                <button
+                    v-for="t in allTeams"
+                    :key="t.team_id"
+                    @click="teamId = t.team_id"
+                    :class="[
+                        'p-3 rounded border-2 text-left',
+                        teamId === t.team_id
+                            ? 'border-blue-500 bg-blue-100'
+                            : 'border-gray-300 hover:border-blue-300'
+                    ]"
+                >
+                    <div class="font-semibold">{{ t.team_name }}</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Trade Partner -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-3">
+                Select the Team You Want to Trade With
+            </h2>
+
+            <select
+                v-model="tradeTeamId"
+                class="border rounded p-3 w-full max-w-md"
+            >
+                <option :value="null" disabled>
+                    Select a team...
+                </option>
+
+                <option
+                    v-for="t in allTeams.filter(t => t.team_id !== teamId)"
+                    :key="t.team_id"
+                    :value="t.team_id"
+                >
+                    {{ t.team_name }}
+                </option>
+            </select>
+        </div>
+    </div>
+</template>
+
+<script setup>
+import { ref, onMounted, watch } from 'vue'
+import { api } from '../api'
+
+const loading = ref(false)
+const teamsLoading = ref(true)
+const error = ref(null)
+
+const allTeams = ref([])
+const teamId = ref(null)
+const tradeTeamId = ref(null)
+
+const fetchTeams = async () => {
+    teamsLoading.value = true
+
+    try {
+        const response = await api.get('/teams')
+        allTeams.value = response.data.teams || response.data
+
+        if (allTeams.value.length > 0) {
+            teamId.value = allTeams.value[0].team_id
+        }
+    } catch (err) {
+        console.error('Failed to load teams:', err)
+        error.value = 'Failed to load teams.'
+    } finally {
+        teamsLoading.value = false
+    }
+}
+
+// Prevent selecting your own team as the trade partner
+watch(teamId, () => {
+    if (tradeTeamId.value === teamId.value) {
+        tradeTeamId.value = null
+    }
+})
+
+onMounted(fetchTeams)
+</script>

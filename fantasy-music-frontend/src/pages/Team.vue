@@ -131,7 +131,7 @@
     const weekId = ref(1)
     const team = ref(null)
     const artists = ref([])
-    const loading = ref(false)
+    const loading = ref(true)
     const error = ref(null)
     const teamsLoading = ref(false)
     const showTransactions = ref(false)

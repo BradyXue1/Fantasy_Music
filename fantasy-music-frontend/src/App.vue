@@ -6,6 +6,7 @@
       <button @click="currentPage = 'artist search'" class="mr-4 p-2">Artist Lookup</button>
       <button @click="currentPage = 'standings'" class="mr-4 p-2">Standings</button>
       <button @click="currentPage = 'leaderboard'" class="mr-4 p-2">Leaderboard</button>
+      <button @click="currentPage = 'trade'" class="mr-4 p-2">Trade</button>
       <button @click="currentPage = 'waiver'" class="mr-4 p-2">Waiver</button>
     </nav>
     
@@ -15,6 +16,7 @@
     <ArtistSearch v-if="currentPage === 'artist search'" />
     <Leaderboard v-if="currentPage === 'leaderboard'" />
     <Waiver v-if="currentPage === 'waiver'" />
+    <Trade v-if="currentPage === 'trade'" />
   </div>
 </template>
 
@@ -25,5 +27,6 @@
     import ArtistSearch from './pages/ArtistSearch.vue'
     import Leaderboard from './pages/Leaderboard.vue'
     import Waiver from './pages/Waiver.vue'
+    import Trade from './pages/Trade.vue'
     const currentPage = ref('team')
 </script>
