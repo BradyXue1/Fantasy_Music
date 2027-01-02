@@ -24,13 +24,15 @@
                 <button
                     v-for="t in allTeams"
                     :key="t.team_id"
-                    @click="teamId = t.team_id"
-                    :class="[
-                        'p-3 rounded border-2 text-left',
-                        teamId === t.team_id
-                            ? 'border-blue-500 bg-blue-100'
-                            : 'border-gray-300 hover:border-blue-300'
-                    ]"
+                    @click="
+                        teamId = t.team_id,
+                        tradeTeamId = null
+                    "
+                    :style="{
+                        border: teamId === t.team_id ? '2px solid yellow' : '2px solid gray',
+                        backgroundColor: 'gray',
+                        padding: '3px'
+                    }"
                 >
                     <div class="font-semibold">{{ t.team_name }}</div>
                 </button>
@@ -42,24 +44,26 @@
             <h2 class="text-lg font-semibold mb-3">
                 Select the Team You Want to Trade With
             </h2>
-
-            <select
-                v-model="tradeTeamId"
-                class="border rounded p-3 w-full max-w-md"
+            <button
+                v-for="t in allTeams.filter(t => t.team_id !== teamId)"
+                :key="t.team_id"
+                @click="
+                    tradeTeamId = t.team_id,
+                    console.log('Selected trade team:', tradeTeamId)
+                "
+                :style="{
+                    border: tradeTeamId === t.team_id ? '2px solid yellow' : '2px solid gray',
+                    backgroundColor: 'gray',
+                    padding: '3px'
+                }"
             >
-                <option :value="null" disabled>
-                    Select a team...
-                </option>
-
-                <option
-                    v-for="t in allTeams.filter(t => t.team_id !== teamId)"
-                    :key="t.team_id"
-                    :value="t.team_id"
-                >
-                    {{ t.team_name }}
-                </option>
-            </select>
+                <div class="font-semibold">{{ t.team_name }}</div>
+            </button>
         </div>
+        <p class="mt-4">
+            Your Team: {{teamId}}
+            Selected trade team: {{ tradeTeamId }}
+        </p>
     </div>
 </template>
 
