@@ -27,6 +27,8 @@
                     @click="
                         teamId = t.team_id,
                         teamName = t.team_name,
+                        artistNames = [],
+                        loadArtists(t.team_id),
                         tradeTeamId = null,
                         tradeTeamName = null
                     "
@@ -49,7 +51,12 @@
             <button
                 v-for="t in allTeams.filter(t => t.team_id !== teamId)"
                 :key="t.team_id"
-                @click="tradeTeamId = t.team_id, tradeTeamName=t.team_name, loadArtists(tradeTeamId)"
+                @click="
+                    tradeTeamId = t.team_id,
+                    tradeTeamName = t.team_name,
+                    tradeArtistNames = [],
+                    loadTradeArtists(t.team_id)
+                "
                 :style="{
                     border: tradeTeamId === t.team_id ? '2px solid yellow' : '2px solid gray',
                     backgroundColor: 'gray',
@@ -65,7 +72,7 @@
         </p>
         <div v-if="teamId!=null && tradeTeamId!=null">
             <h2 class="text-lg font-semibold mb-3">
-                Select artists
+                Select artists you're giving
             </h2>
             <button
                 v-for="a in availableArtists"
@@ -73,6 +80,21 @@
                 @click="toggleArtist(a)"
                 :style="{
                     border: artistNames.includes(a) ? '2px solid yellow' : '2px solid gray',
+                    backgroundColor: 'gray',
+                    padding: '3px'
+                }"
+            >
+                {{ a }}
+            </button>
+            <h2 class="text-lg font-semibold mb-3">
+                Select artists you're getting
+            </h2>
+            <button
+                v-for="a in tradeAvailableArtists"
+                :key="a"
+                @click="toggleTradeArtist(a)"
+                :style="{
+                    border: tradeArtistNames.includes(a) ? '2px solid yellow' : '2px solid gray',
                     backgroundColor: 'gray',
                     padding: '3px'
                 }"
@@ -94,11 +116,12 @@ const error = ref(null)
 const allTeams = ref([])
 const teamId = ref(null)
 const teamName = ref(null)
-const tradeTeamId = ref(null)
-const tradeTeamName = ref(null)
 const artistNames = ref([])
 const availableArtists = ref([])
-const tradeartistNames = ref([])
+const tradeTeamId = ref(null)
+const tradeTeamName = ref(null)
+const tradeAvailableArtists = ref([])
+const tradeArtistNames = ref([])
 
 const fetchTeams = async () => {
     teamsLoading.value = true
@@ -118,22 +141,12 @@ const fetchTeams = async () => {
     }
 }
 
-const loadArtists = async (temp) => {
-    availableArtists.value = await fetchArtists(temp)
+const loadArtists = async (team_id) => {
+    availableArtists.value = await fetchArtists(team_id)
 }
 
-const fetchArtists = async(team_id_temp) => {
-    try {
-        const artist_names = ref([])
-        const response = await api.get(`/teams/${team_id_temp}`)
-        for (let i = 0; i < response.data.artists.length; i++) {
-            artist_names.value.push(response.data.artists[i]["artist_name"])
-        }
-        return artist_names.value;
-    } catch (error) {
-        console.error("Error fetching artists:", error);
-        return [];
-    }
+const loadTradeArtists = async (team_id) => {
+    tradeAvailableArtists.value = await fetchArtists(team_id)
 }
 
 const toggleArtist = (artist) => {
@@ -141,6 +154,24 @@ const toggleArtist = (artist) => {
         artistNames.value = artistNames.value.filter(a => a !== artist)
     } else {
         artistNames.value.push(artist)
+    }
+}
+
+const toggleTradeArtist = (artist) => {
+    if (tradeArtistNames.value.includes(artist)) {
+        tradeArtistNames.value = tradeArtistNames.value.filter(a => a !== artist)
+    } else {
+        tradeArtistNames.value.push(artist)
+    }
+}
+
+const fetchArtists = async (team_id_temp) => {
+    try {
+        const response = await api.get(`/teams/${team_id_temp}`)
+        return response.data.artists.map(artist => artist.artist_name)
+    } catch (error) {
+        console.error("Error fetching artists:", error);
+        return []
     }
 }
 
