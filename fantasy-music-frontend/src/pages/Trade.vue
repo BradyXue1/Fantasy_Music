@@ -63,6 +63,7 @@
             Your Team: {{teamName}}
             Selected trade team: {{ tradeTeamName }}
         </p>
+
     </div>
 </template>
 
@@ -95,6 +96,20 @@ const fetchTeams = async () => {
         error.value = 'Failed to load teams.'
     } finally {
         teamsLoading.value = false
+    }
+}
+
+const fetchArtists = async(team_id_temp) => {
+    try {
+        const artist_names = ref([])
+        const response = await api.get(`/teams/${team_id_temp}`)
+        for (let i = 0; i < response.data.artists.length; i++) {
+            artist_names.value.push(response.data.artists[i]["artist_name"])
+        }
+        return artist_names.value;
+    } catch (error) {
+        console.error("Error fetching artists:", error);
+        return [];
     }
 }
 
