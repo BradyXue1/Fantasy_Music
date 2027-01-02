@@ -21,9 +21,9 @@ cur = conn.cursor()
 class TradeRequest(BaseModel):
     team_1_id: int
     team_2_id: int
-    team_1_artist_ids: List[int]
-    team_2_artist_ids: List[int]
-    waiver: bool
+    team_1_artist_names: list[str]
+    team_2_artist_names: list[str]
+    waiver: bool = False
 
 class TradeRequestCreate(BaseModel):
     proposing_team_id: int
@@ -46,6 +46,34 @@ class WaiverClaimCreate(BaseModel):
     team_id: int
     claim_artist_ids: List[int]  # Free agent to claim
     drop_artist_ids: List[int] = []  # Artist to drop
+
+def get_artist_ids(conn, team_id, artist_names):
+    cur = conn.cursor()
+
+    if not artist_names:
+        return []
+
+    artist_ids = []
+
+    for name in artist_names:
+        cur.execute("""
+            SELECT artist_id
+            FROM artists
+            WHERE team_id = ?
+            AND LOWER(artist_name) = LOWER(?)
+        """, (team_id, name.strip()))
+
+        results = cur.fetchall()
+
+        if len(results) != 1:
+            return None
+
+        artist_ids.append(results[0][0])
+
+    if len(set(artist_ids)) != len(artist_ids):
+        return None
+
+    return artist_ids
 
 @app.get("/teams")
 def get_all_teams():
@@ -432,34 +460,53 @@ def claim(claim: WaiverClaimCreate):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/trades/propose")
-def propose_trade(trade_req: TradeRequestCreate):
+def create_trade_request(data: TradeRequest):
     try:
+        team_1_artist_ids = get_artist_ids(
+            conn,
+            data.team_1_id,
+            data.team_1_artist_names
+        )
+
+        team_2_artist_ids = get_artist_ids(
+            conn,
+            data.team_2_id,
+            data.team_2_artist_names
+        )
+
+        if team_1_artist_ids is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Team 1 doesn't own all selected artists"
+            )
+
+        if team_2_artist_ids is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Team 2 doesn't own all selected artists"
+            )
+
         success, message = propose_a_trade(
             conn,
-            trade_req.proposing_team_id,
-            trade_req.receiving_team_id,
-            trade_req.proposing_artist_ids,
-            trade_req.receiving_artist_ids,
-            trade_req.waiver
+            data.team_1_id,
+            data.team_2_id,
+            team_1_artist_ids,
+            team_2_artist_ids,
+            data.waiver
         )
-        
+
         if not success:
             raise HTTPException(status_code=400, detail=message)
-        
-        # Extract trade_request_id from message if needed, or query it
-        cur.execute('''
-            SELECT trade_request_id, created_date FROM trade_requests
-            WHERE team_1_id = ? AND team_2_id = ? AND status = 'pending'
-            ORDER BY created_date DESC LIMIT 1
-        ''', (trade_req.proposing_team_id, trade_req.receiving_team_id))
-        trade_id, created = cur.fetchone()
-        
+
         return {
-            "status": "success",
-            "trade_request_id": trade_id,
+            "success": True,
             "message": message
         }
+
+    except HTTPException:
+        raise
     except Exception as e:
+        conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/trades/{trade_request_id}/accept")

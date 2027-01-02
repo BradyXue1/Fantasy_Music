@@ -26,7 +26,9 @@
                     :key="t.team_id"
                     @click="
                         teamId = t.team_id,
-                        tradeTeamId = null
+                        teamName = t.team_name,
+                        tradeTeamId = null,
+                        tradeTeamName = null
                     "
                     :style="{
                         border: teamId === t.team_id ? '2px solid yellow' : '2px solid gray',
@@ -47,10 +49,7 @@
             <button
                 v-for="t in allTeams.filter(t => t.team_id !== teamId)"
                 :key="t.team_id"
-                @click="
-                    tradeTeamId = t.team_id,
-                    console.log('Selected trade team:', tradeTeamId)
-                "
+                @click="tradeTeamId = t.team_id, tradeTeamName=t.team_name"
                 :style="{
                     border: tradeTeamId === t.team_id ? '2px solid yellow' : '2px solid gray',
                     backgroundColor: 'gray',
@@ -61,8 +60,8 @@
             </button>
         </div>
         <p class="mt-4">
-            Your Team: {{teamId}}
-            Selected trade team: {{ tradeTeamId }}
+            Your Team: {{teamName}}
+            Selected trade team: {{ tradeTeamName }}
         </p>
     </div>
 </template>
@@ -77,7 +76,9 @@ const error = ref(null)
 
 const allTeams = ref([])
 const teamId = ref(null)
+const teamName = ref(null)
 const tradeTeamId = ref(null)
+const tradeTeamName = ref(null)
 
 const fetchTeams = async () => {
     teamsLoading.value = true
