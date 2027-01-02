@@ -49,7 +49,7 @@
             <button
                 v-for="t in allTeams.filter(t => t.team_id !== teamId)"
                 :key="t.team_id"
-                @click="tradeTeamId = t.team_id, tradeTeamName=t.team_name"
+                @click="tradeTeamId = t.team_id, tradeTeamName=t.team_name, loadArtists(tradeTeamId)"
                 :style="{
                     border: tradeTeamId === t.team_id ? '2px solid yellow' : '2px solid gray',
                     backgroundColor: 'gray',
@@ -63,7 +63,23 @@
             Your Team: {{teamName}}
             Selected trade team: {{ tradeTeamName }}
         </p>
-
+        <div v-if="teamId!=null && tradeTeamId!=null">
+            <h2 class="text-lg font-semibold mb-3">
+                Select artists
+            </h2>
+            <button
+                v-for="a in availableArtists"
+                :key="a"
+                @click="toggleArtist(a)"
+                :style="{
+                    border: artistNames.includes(a) ? '2px solid yellow' : '2px solid gray',
+                    backgroundColor: 'gray',
+                    padding: '3px'
+                }"
+            >
+                {{ a }}
+            </button>
+        </div>
     </div>
 </template>
 
@@ -80,6 +96,9 @@ const teamId = ref(null)
 const teamName = ref(null)
 const tradeTeamId = ref(null)
 const tradeTeamName = ref(null)
+const artistNames = ref([])
+const availableArtists = ref([])
+const tradeartistNames = ref([])
 
 const fetchTeams = async () => {
     teamsLoading.value = true
@@ -99,6 +118,10 @@ const fetchTeams = async () => {
     }
 }
 
+const loadArtists = async (temp) => {
+    availableArtists.value = await fetchArtists(temp)
+}
+
 const fetchArtists = async(team_id_temp) => {
     try {
         const artist_names = ref([])
@@ -110,6 +133,14 @@ const fetchArtists = async(team_id_temp) => {
     } catch (error) {
         console.error("Error fetching artists:", error);
         return [];
+    }
+}
+
+const toggleArtist = (artist) => {
+    if (artistNames.value.includes(artist)) {
+        artistNames.value = artistNames.value.filter(a => a !== artist)
+    } else {
+        artistNames.value.push(artist)
     }
 }
 
